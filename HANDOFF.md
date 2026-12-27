@@ -1,6 +1,6 @@
 # CG Verse (was Open Island): handoff (26 Dec 2026)
 
-## Now (26 Dec 2026, read this first; older sections below describe how it was before)
+## Now (27 Dec 2026, read this first; older sections below describe how it was before)
 
 - The game is called **CG Verse** and has one map, Raipur. `index.html` is the game, `raipur.html` only forwards to it. `island.html` and the island's `src/` files are kept but not built.
 - Same link for laptop and phone; `src/device.js` decides (`PHONE`, `TOUCH`). Touch buttons `src/touch.js`, vibration `haptic()`, small phone files in `public/m/` made by `tools/phone-assets.mjs`, `phone-cars.mjs`, `phone-crowd.mjs` (run again after changing a source file).
@@ -11,6 +11,12 @@
 - About 4,150 people in the city (denser near the start and the school) and 274 in school uniform or staff, pairs of pupils also on the city footpaths (`street()` in `src/raipur/school-people.js`). Menu entry "Holy Cross School" (`Game.toSchool()`) puts the player on foot at the gate.
 - Faster start (26 Dec 2026, user: "fast kholo"): computers also begin with the small ground, wall and player pictures; `sharpen()` in `src/retry.js` swaps in the full ones after the people. Before the menu a laptop now needs 14.3 MB instead of 23.3 (less on Vercel, which compresses code). Vercel was slow on the user's line (0.1 to 0.4 MB/s per file). For about a minute after publishing Vercel still hands out the old page, whose script is gone: the page then retries after 1.5, 6 and 24 seconds.
 - Test: `node tools/phone.mjs script outdir url 844x390 4 3` (phone, 4 times slower processor, `NET=20` = 20 Mbit) and `node tools/shot.mjs script outdir url 1920x1080`.
+- **Play with friends, part 1** (27 Dec 2026, user: "bana do yaar, chalo"): menu entry "Play with friends" makes a private link (`#play=<12 characters>`), up to 4 players, laptop and phone. All in `src/net.js` (`Mate` = one friend, `Net` = the room). Browsers talk directly to each other (WebRTC) through the free library Trystero, loaded only when a link is made or opened; public Nostr relays introduce the players, no account and no server of ours. Positions 20 times a second (phone 16) over a channel that drops late packets, everything else (`info`, `ev`) over a reliable one. Shared: car, colour, walking, name, map dot, horn, lamps, light bumps, races, time of day/weather, traffic light clock. **Not shared:** traffic, street people, police (each device has its own).
+  - Both devices learn each other's internet address, as with any direct link. If a network blocks direct links the panel says so; the fix would be a small relay server (`turnConfig`), which needs an account of the user.
+  - Joining again within 2 seconds of leaving the same room is ignored by the library for about a minute, so `rejoin()` waits 2 s first.
+  - A change to the packet or messages needs a new `V` in `src/net.js` (old pages then ask to reload).
+  - Test: `node tools/two.mjs script outdir [url] [players]` (A = computer, B and C = phone, one Mac; `SMALL=1` = small pictures). Tested only this way, never yet over two different internet connections.
+  - Part 2 (not approved): shared traffic and police, sitting in one car, voice chat.
 - **Do not run many tests against the live link.** On 26 Dec 2026 Vercel answered this Mac with a "Security Checkpoint" (HTTP 403, `x-vercel-mitigated: challenge`) after a series of speed tests; downloads were slow before that (0.1 to 0.4 MB/s). Test the built `dist/` locally with `serve.mjs`.
 - Never tested: a real phone, vibration on iPhone.
 

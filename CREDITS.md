@@ -14,6 +14,6 @@
 - Crash, door and footstep sounds: "100 CC0 wood metal SFX", "sfx_breaking_and_falling", "sfx_100_v2", OpenGameArt, CC0
 - Raipur map data: © OpenStreetMap contributors, Open Database License (ODbL), https://www.openstreetmap.org/copyright. The derived map files in `public/raipur/` are under the same licence.
 - Fonts: Teko and Mukta, Ek Type, SIL Open Font License 1.1 (files from Fontsource)
-- Code libraries: three.js, postprocessing, n8ao, Rapier
+- Code libraries: three.js, postprocessing, n8ao, Rapier, Trystero (MIT, connects friends; players are introduced through public Nostr relays and the STUN servers of Google and Cloudflare)
 
 Car names, logos and shapes of real makers belong to their owners. This copy is for private play; swap the Ferrari model before publishing or selling the game.
