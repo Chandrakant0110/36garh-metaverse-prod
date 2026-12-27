@@ -17,6 +17,7 @@
   - A change to the packet or messages needs a new `V` in `src/net.js` (old pages then ask to reload).
   - Test: `node tools/two.mjs script outdir [url] [players]` (A = computer, B and C = phone, one Mac; `SMALL=1` = small pictures). Tested only this way, never yet over two different internet connections.
   - Part 2 (not approved): shared traffic and police, sitting in one car, voice chat.
+- **Fast files** (27 Dec 2026, user: "browser mein khulne mein bada time"): Vercel gives this line only 0.15 to 0.35 MB/s per file, jsDelivr 1 to 2.7. `node tools/cdn.mjs` (run by `tools/deploy.sh` after a build) puts the early files of `dist/` (30 MB) on the branch `cdn` of the public repository and points `dist/index.html` at jsDelivr's copy of that commit. `src/retry.js` takes each file from there first and from the game's own address if that fails. jsDelivr allows at most 50 MB per version: `src/fast.js` lists what stays on Vercel (voices, full textures, other cars). Do not get round that limit. No account needed.
 - **Do not run many tests against the live link.** On 26 Dec 2026 Vercel answered this Mac with a "Security Checkpoint" (HTTP 403, `x-vercel-mitigated: challenge`) after a series of speed tests; downloads were slow before that (0.1 to 0.4 MB/s). Test the built `dist/` locally with `serve.mjs`.
 - Never tested: a real phone, vibration on iPhone.
 

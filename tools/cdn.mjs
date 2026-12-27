@@ -1,15 +1,19 @@
 // After the build, before publishing: puts the files of dist/ on the branch "cdn" of the public repository and points dist/index.html
 // at the copies that the free network jsDelivr serves of that exact commit. No branch is switched here, no file of the project is touched.
 // If the network does not answer, the page and src/retry.js take the same files from the game's own address.
-import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { OWN } from '../src/fast.js';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), dist = path.join(root, 'dist'), idx = path.join(os.tmpdir(), 'cdn-index-'+process.pid);
 const env = { ...process.env, GIT_DIR: path.join(root, '.git'), GIT_WORK_TREE: dist, GIT_INDEX_FILE: idx }, git = (...a) => execFileSync('git', a, { cwd: dist, env, maxBuffer: 1e8 }).toString().trim();
 const html = path.join(dist, 'index.html'), h = fs.readFileSync(html, 'utf8'), main = /<script type="module" crossorigin src="\.\/(assets\/main-[\w-]+\.js)"><\/script>/.exec(h); if (!main) throw new Error('dist/index.html is already pointed at the network, or its script tag changed: build first');
 const repo = git('remote', 'get-url', 'origin').match(/github\.com[/:](.+?)(?:\.git)?$/)[1]; let old = ''; try { git('fetch', '-q', 'origin', 'cdn'); old = git('rev-parse', 'FETCH_HEAD'); } catch {}
-git('add', '-A', '-f', '.'); git('rm', '-q', '--cached', '--ignore-unmatch', 'index.html', 'raipur.html'); const tree = git('write-tree'); fs.rmSync(idx, { force: true });
+const files = fs.readdirSync(dist, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => path.relative(dist, path.join(e.parentPath, e.name))).filter(f => !OWN.test(f) && !/\.DS_Store$/.test(f)), mb = files.reduce((a, f) => a+fs.statSync(path.join(dist, f)).size, 0)/1e6; console.log(files.length, 'files', mb.toFixed(1), 'MB'); if (mb > 45) throw new Error('more than the network takes: move something to OWN in src/fast.js');
+execFileSync('git', ['add', '-f', '--pathspec-from-file=-'], { cwd: dist, env, input: files.join('\n') }); const tree = git('write-tree'); fs.rmSync(idx, { force: true });
 let id = old; if (!old || git('rev-parse', old+'^{tree}') !== tree) { id = git('commit-tree', tree, ...(old ? ['-p', old] : ['-p', 'refs/remotes/origin/main']), '-m', 'Files of the published game'); execFileSync('git', ['push', '-q', 'origin', id+':refs/heads/cdn'], { cwd: root, stdio: 'inherit' }); }
 const C = `https://cdn.jsdelivr.net/gh/${repo}@${id}/`, js = main[1];
-fs.writeFileSync(html, h.replace(main[0], `<link rel="modulepreload" crossorigin href="${C}${js}"><script type="module" id="go">import((window.CDN || './')+'${js}').catch(e => { if (window.g) throw e; return import('./${js}'); }).catch(() => { if (!window.g) document.getElementById('go').dispatchEvent(new Event('error')); });</script>`)
+fs.writeFileSync(html, h.replace(main[0], `<link rel="modulepreload" crossorigin href="${C}${js}"><script type="module" id="cgmain">import((window.CDN || './')+'${js}').catch(e => { if (window.g) throw e; return import('./${js}'); }).catch(() => { if (!window.g) document.getElementById('cgmain').dispatchEvent(new Event('error')); });</script>`)
   .replace('<head><meta charset="utf-8">', () => `<head><meta charset="utf-8"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><script>/* fast copy of the files; after a failed start the page does without it */try { window.CDN = +sessionStorage.boot ? '' : '${C}'; } catch { window.CDN = '${C}'; }</script>`)
   .replace(/(<link rel="preload" href=")\.\/((?:assets\/rapier|raipur\/data)[^"]+)/g, (_, a, f) => a+C+f));
 console.log(C);
+// every file once: shows that the network really has them, and the first player does not have to wait for it to fetch them
+const L = [...files], bad = []; await Promise.all(Array.from({ length: 10 }, async () => { for (let f; (f = L.pop());) { let ok = 0; for (let i = 0; i < 3 && !ok; i++) try { const r = await fetch(C+f); await r.arrayBuffer(); ok = r.ok; if (!ok && i === 2) bad.push(f+' '+r.status); } catch (e) { if (i === 2) bad.push(f+' '+e.message); } } }));
+console.log(bad.length ? 'NOT on the network: '+bad.join(', ') : 'all files answer'); process.exitCode = bad.length ? 1 : 0;
