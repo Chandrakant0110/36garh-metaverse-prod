@@ -30,10 +30,7 @@ function atlas() {
 }
 export function railTex() { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); x.clearRect(0, 0, 256, 256); x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 20); x.fillRect(0, 226, 256, 14); x.fillRect(0, 60, 256, 9); for (let i = 0; i < 8; i++) x.fillRect(i*32+11, 0, 10, 240); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
 
-const FACADE = `
-float bx(vec2 q,vec2 h,vec2 e){ vec2 d=smoothstep(h+e,h-e,abs(q)); return d.x*d.y; }
-vec3 streaks(vec3 c,vec2 p,float H,float sd,float amt){ float a=fb(vec2(p.x*1.7+sd*91.,p.y*.16)), b=fb(p*.55+sd*37.); c*=mix(1.,.62,smoothstep(.52,.86,a)*amt); c=mix(c,vec3(.115,.105,.09),smoothstep(H-1.6,H+.2,p.y)*smoothstep(.40,.75,a)*.62*amt); c=mix(c,c*vec3(.70,.66,.58),smoothstep(.55,.8,b)*.55*amt); c=mix(c,vec3(.27,.21,.155),smoothstep(1.1,.0,p.y+.7*(a-.4))*.55); return c; }
-// what one looks at through an open shop front: a shallow lit room with stocked shelves
+export const SHOPS = `// what one looks at through an open shop front: a shallow lit room with stocked shelves
 vec3 pal(float r,float r2){ vec3 c=r<.24?vec3(.46,.38,.27):r<.40?vec3(.62,.58,.50):r<.52?vec3(.42,.06,.045):r<.62?vec3(.50,.33,.05):r<.71?vec3(.05,.13,.30):r<.79?vec3(.07,.22,.09):r<.88?vec3(.10,.085,.08):vec3(.40,.16,.12); return c*(.55+.6*r2); }
 // what a shop sells: packs and tins, folded cloth, hanging clothes, bottles and boxes, trays of sweets, packets on a board
 vec3 stock(vec2 h,float id,float px){ float k=fract(id*7.31), far=smoothstep(.05,.22,px); float rh=k<.26?.42:k<.46?.52:k<.62?1.22:k<.78?.40:k<.88?.46:.31; float row=floor(h.y/rh), y=fract(h.y/rh)*rh; float bw=k<.26?.27:k<.46?.44:k<.62?.115:k<.78?.17:k<.88?.36:.23; float u=h.x/bw+(k<.88?h12(vec2(row,id))*3.:0.); float n=floor(u), f=fract(u); float grp=k<.26||k>.78&&k<.88?n:floor(n/(3.+floor(3.*h12(vec2(floor(n/4.),row+id))))); float r=h12(vec2(grp,row)+id*17.), r2=h12(vec2(row,n)+id*5.), rg=h12(vec2(row,grp)+id*3.); vec3 dk=vec3(.115,.092,.068); vec3 c; float it; float base=1.;
@@ -52,6 +49,10 @@ vec3 shopRoom(vec2 q,vec2 sz,vec3 d,float id,out float lit){ float D=2.6+1.6*fra
   else { bool bk=tz<=t+1e-4; float u=bk?h.x:h.z+7.; vec3 wl=mix(vec3(.38,.40,.36),vec3(.46,.36,.24),fract(id*6.1)); c=(h.y<sz.y*.86&&(bk||fract(id*1.9)<.7))?stock(vec2(u,h.y),id,px):wl*.8; }
   float fall=1./(1.+.22*t*t); c*=.20+.95*fall; return c; }
 `;
+const FACADE = `
+float bx(vec2 q,vec2 h,vec2 e){ vec2 d=smoothstep(h+e,h-e,abs(q)); return d.x*d.y; }
+vec3 streaks(vec3 c,vec2 p,float H,float sd,float amt){ float a=fb(vec2(p.x*1.7+sd*91.,p.y*.16)), b=fb(p*.55+sd*37.); c*=mix(1.,.62,smoothstep(.52,.86,a)*amt); c=mix(c,vec3(.115,.105,.09),smoothstep(H-1.6,H+.2,p.y)*smoothstep(.40,.75,a)*.62*amt); c=mix(c,c*vec3(.70,.66,.58),smoothstep(.55,.8,b)*.55*amt); c=mix(c,vec3(.27,.21,.155),smoothstep(1.1,.0,p.y+.7*(a-.4))*.55); return c; }
+${SHOPS}`;
 
 export function buildCity(G, map, T, solid) {
   const bl = map.b, at = atlas(), rl = railTex(), chunks = new Map(), [X0, Z0] = map.bounds;
