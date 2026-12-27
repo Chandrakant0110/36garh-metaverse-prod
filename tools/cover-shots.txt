@@ -1,0 +1,28 @@
+# Pictures of the loading screen: every place with (…-full) and without (…-back) the figure in front, and its outline (…-mask). node tools/two.mjs tools/cover-shots.txt outdir http://localhost:4230/ 1 ; then node tools/covers.mjs outdir
+A | - | OPEN | 3500
+A | - | g.play(); g.noAdapt=1; g.quality('ultra'); document.body.classList.add('shots'); document.head.insertAdjacentHTML('beforeend','<style>#hud,#toast,#trn,#big{display:none!important}</style>'); window.P=g.player; { const c=g.G.camera,d=c.getWorldDirection(new THREE.Vector3()); window.MENU=[c.position.toArray(),c.position.clone().addScaledVector(d,20).toArray(),c.fov]; } window.J=g.W.station.at; window.V=(p,q,fov)=>{window.CP=[p,q]; g.free=c=>{c.position.set(...p);c.fov=fov;c.near=.1;c.updateProjectionMatrix();c.lookAt(...q);};}; window.man=(d,side,down,turn)=>{ const [p,q]=CP,x=q[0]-p[0],z=q[2]-p[2],l=Math.hypot(x,z),a=x/l,b=z/l,o=P.p.obj; o.position.set(p[0]+a*d-b*side,p[1]-down,p[2]+b*d+a*side); o.rotation.set(0,Math.atan2(-a,-b)+turn,0); o.updateMatrixWorld(true); }; window.car=(d,side,turn)=>{ const [p,q]=CP,x=q[0]-p[0],z=q[2]-p[2],l=Math.hypot(x,z),a=x/l,b=z/l; P.car&&P.leave(); const c=window.CAR; c.sim.b.setTranslation({x:p[0]+a*d-b*side,y:.45,z:p[2]+b*d+a*side},true); const h=(Math.atan2(-a,-b)+turn)/2; c.sim.b.setRotation({x:0,y:Math.sin(h),z:0,w:Math.cos(h)},true); }; window.CAR=P.car||g.start; window.mask=o=>{ const R=g.G.renderer,s=g.G.scene,c=g.G.camera,W=1920,H=1080,rt=new THREE.WebGLRenderTarget(W,H,{samples:4}),old=[]; o.traverse(m=>{ m.layers.enable(9); if(m.isMesh){ old.push([m,m.material]); const f=q=>{ const n=new THREE.MeshBasicMaterial({map:q.map||null,alphaTest:q.map&&(q.alphaTest||q.transparent)?.35:0,side:q.side}); n.onBeforeCompile=t=>{t.fragmentShader=t.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=vec3(1.);')}; return n; }; m.material=Array.isArray(m.material)?m.material.map(f):f(m.material); } }); const l=c.layers.mask,bg=s.background,fg=s.fog; c.layers.set(9); s.background=null; s.fog=null; const sh=R.shadowMap.autoUpdate; R.shadowMap.autoUpdate=false; const cc=R.getClearColor(new THREE.Color()),ca=R.getClearAlpha(); R.setRenderTarget(rt); R.setClearColor(0,1); R.clear(); R.render(s,c); const b=new Uint8Array(W*H*4); R.readRenderTargetPixels(rt,0,0,W,H,b); R.setRenderTarget(null); R.setClearColor(cc,ca); R.shadowMap.autoUpdate=sh; c.layers.mask=l; s.background=bg; s.fog=fg; old.forEach(([m,q])=>m.material=q); rt.dispose(); const k=document.createElement('canvas'); k.width=W;k.height=H; k.id='msk'; k.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:99999'; const x=k.getContext('2d'),d=x.createImageData(W,H); for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=b[((H-1-j)*W+i)*4],t=(j*W+i)*4; d.data[t]=d.data[t+1]=d.data[t+2]=v; d.data[t+3]=255;} x.putImageData(d,0,0); document.body.append(k); }; window.unmask=()=>document.querySelector('#msk')?.remove(); 0 | 300
+A | - | P.car&&P.leave(); g.travel(...J(150,-23)); 0 | 3500
+A | - | (()=>{ g.train.my.s-=20; const c=J(192.4,-23.2),t=J(170,-26.5); V([c[0],2.75,c[1]],[t[0],3.0,t[1]],42); })() | 1500
+A | - | P.update=()=>{}; man(2.0,.72,1.60,-.35); P.p.obj.visible=false; 0 | 1200
+A | train-back | 0 | 50
+A | - | P.p.obj.visible=true; 0 | 1200
+A | train-full | 0 | 50
+A | - | mask(P.p.obj); 0 | 400
+A | train-mask | 0 | 50
+A | - | unmask(); delete P.update; 0 | 100
+A | - | g.travel(-300,900); 0 | 100
+A | - | g.travel(MENU[0][0],MENU[0][2]); V(MENU[0],MENU[1],MENU[2]); P.put(MENU[0][0],MENU[0][1],MENU[0][2]-4,0); 0 | 4500
+A | - | P.update=()=>{}; man(2.0,.66,1.60,-.45); P.p.obj.visible=false; 0 | 1200
+A | chowk-back | 0 | 50
+A | - | P.p.obj.visible=true; 0 | 1200
+A | chowk-full | 0 | 50
+A | - | mask(P.p.obj); 0 | 400
+A | chowk-mask | 0 | 50
+A | - | unmask(); delete P.update; 0 | 100
+A | - | P.car&&P.leave(); g.setMood('night'); g.travel(MENU[0][0],MENU[0][2]); 0 | 4500
+A | - | V([MENU[0][0],1.25,MENU[0][2]],[MENU[1][0],4.2,MENU[1][2]],46); P.put(MENU[0][0]-3,.2,MENU[0][2]+6,0); car(5.2,1.7,.5); 0 | 2000
+A | night-back | 0 | 50
+A | - | g.setMood('sunset'); (()=>{const a=g.W.school.at,p=a(15,-18.5),q=a(15.5,20); g.travel(...a(10,-22)); V([p[0],1.9,p[1]],[q[0],8.4,q[1]],62); P.p.obj.visible=false;})(); 0 | 4500
+A | school-back | 0 | 50
+A | - | g.setMood('day'); V([-190,46,160],[60,-2,-60],42); 0 | 4500
+A | air-back | 0 | 50
