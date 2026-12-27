@@ -2,7 +2,7 @@
 // run from the game folder: node src/raipur/bake-nav.mjs   (reads raipur-sample/data, writes src/raipur/data and public/raipur/map.webp; then run pack.mjs)
 import fs from 'node:fs'; import sharp from 'sharp';
 const S = new URL('../../raipur-sample/', import.meta.url), OUT = new URL('../../public/raipur/', import.meta.url), DATA = new URL('./data/', import.meta.url);
-import { elements, PLAY, ALL, inside } from '../../raipur-sample/tools/area.mjs'; const E = elements(new URL('data/', S));
+import { WIDE, elements, PLAY, ALL, inside } from '../../raipur-sample/tools/area.mjs'; const E = elements(new URL('data/', S));
 const map = JSON.parse(fs.readFileSync(new URL('public/data/map.json', S)));
 const LAT = 21.24491, LON = 81.64313, KX = 111320 * Math.cos(LAT * Math.PI / 180), KZ = 110700, [X0, Z0, X1, Z1] = map.bounds, TOWER = map.tower, pr = p => [(p.lon - LON) * KX, -(p.lat - LAT) * KZ];
 // same smoothing and widths as raipur-sample/tools/bake.mjs, so lanes sit exactly on the drawn asphalt
@@ -15,7 +15,7 @@ const segD = (p, a, b) => { const dx = b[0]-a[0], dy = b[1]-a[1], L = dx*dx + dy
 for (const r of roads) r.P = chaikin(dens(r.raw, 12).map(bulge), 2);
 const bridges = roads.filter(r => r.t.bridge === 'yes' && r.raw[0][0] > -400);
 for (const r of roads) { let sep = 99; if (r.one && MAJ.has(r.c)) { const P = r.raw, D = []; for (let k = 1; k < P.length; k++) { const a = P[k-1], b = P[k], m = [(a[0]+b[0])/2, (a[1]+b[1])/2], an = Math.atan2(b[1]-a[1], b[0]-a[0]); let sp = 99; for (const q of roads) if (q !== r && MAJ.has(q.c)) for (let i = 0; i < q.raw.length - 1; i++) { const a2 = Math.atan2(q.raw[i+1][1]-q.raw[i][1], q.raw[i+1][0]-q.raw[i][0]); if (Math.cos(a2 - an) < -.85) sp = Math.min(sp, segD(m, q.raw[i], q.raw[i+1])); } if (sp < 40) D.push(sp); } D.sort((a, b) => a-b); if (D.length) sep = D[D.length*.2|0]; }
-  const base = r.link ? 5.2 : { trunk: 8, primary: r.one ? 9.6 : 13, secondary: r.one ? 7.6 : 10, tertiary: r.one ? 6.4 : 8.4, unclassified: 6, residential: 5, living_street: 4, service: 4, pedestrian: 3.4, footway: 2.2 }[r.c] || 4; r.w = Math.max(5, Math.min(base, sep - 2.4)); if (!MAJ.has(r.c)) r.w = base; if (r.t.name === 'Jaistambh Chowk') r.w = 9;
+  const base = r.link ? 5.2 : { trunk: 8, primary: r.one ? 9.6 : 13, secondary: r.one ? 7.6 : 10, tertiary: r.one ? 6.4 : 8.4, unclassified: 6, residential: 5, living_street: 4, service: 4, pedestrian: 3.4, footway: 2.2 }[r.c] || 4; r.w = Math.max(5, Math.min(base, sep - 2.4)); if (!MAJ.has(r.c)) r.w = base; if (r.t.name === 'Jaistambh Chowk') r.w = 9; r.w = WIDE[r.id] || r.w;
   r.up = r.c === 'trunk' && r.P.some(p => bridges.some(b => pdist(p, b.raw) < 6)) && r.raw[0][0] > 1000; r.walk = r.c === 'footway' || r.c === 'pedestrian'; r.maj = MAJ.has(r.c); }
 const hUp = p => { let d = 1e9; for (const b of bridges) d = Math.min(d, pdist(p, b.raw)); const t = Math.max(0, 1 - d / 130); return 6.6 * t * t * (3 - 2 * t); };
 const drive = roads.filter(r => !r.walk && r.nodes?.length === r.raw.length), r2 = v => +v.toFixed(2);
