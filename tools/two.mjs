@@ -3,7 +3,7 @@
 // script lines: "A | name | js | wait ms"; "*" = every player; names with "-" take no picture. "B | - | OPEN A" opens A's link in B. "A | - | NET off|on" cuts or restores the page's network, "GC" prints the memory in use, "HIDE"/"SHOW" puts another window in front.
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 const [,, script, out, url = 'http://localhost:4230/', nP = '2'] = process.argv, SM = !!process.env.SMALL; /* SMALL=1: little pictures, for checks where the look does not matter */ fs.mkdirSync(out, { recursive: true }); const port = 9300+(process.pid%600), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'owt-')), wait = t => new Promise(r => setTimeout(r, t));
-await fetch(url).catch(() => { console.log('nothing answers at', url); process.exit(1); });
+if (/localhost/.test(url)) await fetch(url).catch(() => { console.log('nothing answers at', url); process.exit(1); });
 const ch = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--use-angle=metal', '--enable-gpu', '--no-first-run', '--mute-audio', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
 for (const q of ['SIGTERM', 'SIGINT', 'SIGALRM', 'SIGHUP']) process.on(q, () => { ch.kill(); process.exit(1); }); process.on('exit', () => ch.kill()); // never leaves a browser behind
 const end = c => { ch.kill(); setTimeout(() => { try { fs.rmSync(prof, { recursive: true, force: true }); } catch {} process.exit(c); }, 700); };
