@@ -1,0 +1,11 @@
+// The hand movements of a talking person, made small: public/people/talk.bin from two Rocketbox clips in raw/people.   node tools/talk-clip.mjs
+import fs from 'node:fs'; import { gzipSync } from 'node:zlib'; import * as THREE from 'three'; import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
+globalThis.window = globalThis; globalThis.document = { createElementNS: () => ({ addEventListener() {}, removeEventListener() {} }), createElement: () => ({}) }; console.warn = () => {};
+const FPS = 12, FACE = /Eye|brow|Lip|Mouth|Jaw|Cheek|Nose|Tongue|Masseter|Caninus|lip|Nub|MotionExtraction/, H = [], B = [];
+for (const [k, f] of [['m', 'm_gestic_talk_neutral_01'], ['f', 'f_gestic_talk_neutral_02']]) { const b = fs.readFileSync(`raw/people/${f}.fbx`), c = new FBXLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset+b.length), '').animations[0], n = Math.floor(c.duration*FPS), T = [];
+  for (const t of c.tracks) { const [bone, p] = t.name.split('.'); if (FACE.test(bone) || p === 'scale') continue; const w = t.getValueSize(), I = t.createInterpolant(), a = new Float32Array(n*w); let r = 0; for (let i = 0; i < n; i++) { a.set(I.evaluate(i/FPS), i*w); for (let q = 0; q < w; q++) r = Math.max(r, Math.abs(a[i*w+q]-a[q])); }
+    if (p === 'position') { if (r < .05) continue; for (let q = 0; q < 3; q++) { const d = a[(n-1)*3+q]-a[q]; for (let i = 0; i < n; i++) a[i*3+q] -= d*i/(n-1); } }
+    if (p === 'quaternion') for (let i = 1; i < n; i++) { let d = 0; for (let q = 0; q < 4; q++) d += a[i*4+q]*a[i*4-4+q]; if (d < 0) for (let q = 0; q < 4; q++) a[i*4+q] *= -1; }
+    const still = r < .004, m = still ? 1 : n, s = p === 'position' ? Math.max(...a.map(Math.abs))/32767 : 1/32767; T.push([t.name, w, m, s]); B.push(Int16Array.from(a.subarray(0, m*w), v => Math.round(v/s))); }
+  H.push({ k, n, fps: FPS, T }); console.log(k, n, 'frames', T.length, 'tracks'); }
+const h = Buffer.from(JSON.stringify(H)), pad = (4-(h.length%4))%4, L = Buffer.alloc(4); L.writeUInt32LE(h.length+pad); const out = gzipSync(Buffer.concat([L, h, Buffer.alloc(pad, 32), ...B.map(a => Buffer.from(a.buffer, a.byteOffset, a.byteLength))]), { level: 9 }); fs.writeFileSync('public/people/talk.bin', out); console.log((out.length/1024).toFixed(0), 'KB');
