@@ -12,6 +12,9 @@
 - Voices of the people: made with Kokoro-82M (hexgrad), Apache 2.0. No real person is imitated
 - Tyre skid: "Car Tire Squeal Skid Loop", OpenGameArt, CC BY 3.0
 - Crash, door and footstep sounds: "100 CC0 wood metal SFX", "sfx_breaking_and_falling", "sfx_100_v2", OpenGameArt, CC0
+- Punches, kicks and falls: CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by B. Hahne
+- Aiming, reloading and some fight moves: Universal Animation Library 1 and 2 by Quaternius, CC0
+- Gun shots: "Gunshot Sounds" by Tabasco, OpenGameArt, CC0. Punch, swing and reload sounds are made in code
 - Raipur map data: © OpenStreetMap contributors, Open Database License (ODbL), https://www.openstreetmap.org/copyright. The derived map files in `public/raipur/` are under the same licence.
 - Fonts: Teko and Mukta, Ek Type, SIL Open Font License 1.1 (files from Fontsource)
 - Code libraries: three.js, postprocessing, n8ao, Rapier, Trystero (MIT, connects friends; players are introduced through public Nostr relays and the STUN servers of Google and Cloudflare)

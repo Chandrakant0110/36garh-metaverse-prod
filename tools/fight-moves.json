@@ -1,0 +1,20 @@
+[
+ {"name":"jab","src":"ual1.glb","clip":"Punch_Jab","fist":1},
+ {"name":"cross","src":"ual1.glb","clip":"Punch_Cross","fist":1},
+ {"name":"hook","src":"ual2.glb","clip":"Melee_Hook","fist":1},
+ {"name":"front","src":"135_04.bvh","from":2.55,"to":3.75,"aim":["footR",3.1],"fist":0.9,"hit":0.55},
+ {"name":"round","src":"135_07.bvh","from":5.9,"to":7.2,"aim":["footR",6.4],"fist":0.9,"hit":0.5},
+ {"name":"side","src":"135_11.bvh","from":4.45,"to":5.9,"aim":["footR",5.05],"fist":0.9,"hit":0.6},
+ {"name":"spin","src":"87_01.bvh","from":1.2,"to":2.75,"aim":["footL",2.1],"fist":0.8,"air":1,"hit":0.9},
+ {"name":"hitC","src":"ual1.glb","clip":"Hit_Chest","fist":0.5},
+ {"name":"hitH","src":"ual1.glb","clip":"Hit_Head","fist":0.5},
+ {"name":"knock","src":"ual2.glb","clip":"Hit_Knockback","fist":0.4},
+ {"name":"death","src":"ual1.glb","clip":"Death01","fist":0.4},
+ {"name":"face","src":"90_16.bvh","from":3.3,"to":4.7,"fist":0.3},
+ {"name":"upBack","src":"ual2.glb","clip":"LayToIdle","fist":0.3},
+ {"name":"upFace","src":"140_01.bvh","from":1.0,"to":5.6,"fist":0.3,"speed":1.6,"turn":180},
+ {"name":"gunIdle","src":"ual1.glb","clip":"Pistol_Idle_Loop","fist":0.8,"trig":"R"},
+ {"name":"gunAim","src":"ual1.glb","clip":"Pistol_Aim_Neutral","fist":0.8,"trig":"R"},
+ {"name":"gunShot","src":"ual1.glb","clip":"Pistol_Shoot","fist":0.8,"trig":"R"},
+ {"name":"reload","src":"ual1.glb","clip":"Pistol_Reload","fist":0.8,"trig":"R"}
+]
