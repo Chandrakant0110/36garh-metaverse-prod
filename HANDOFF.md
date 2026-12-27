@@ -100,3 +100,18 @@ Indian setting (autos, cows, dhabas), AI characters that talk Hindi and remember
 - The map now reaches z = 1330 in the south. Extra OpenStreetMap data is `raipur-sample/data/raipur_south.json` (not in git); `raipur-sample/tools/bake.mjs`, then `bake-nav.mjs` and `pack.mjs`.
 - Tested 26 Dec 2026 in headless Chrome: on foot from the street through gate, court, verandah, into the classroom and out, up on the stage; a car at full throttle stops at the posts; day, golden hour, night; 60-80 fps at 1080p on the M4.
 - Photo mode (P) now also updates people while the camera flies.
+
+## Airport and flying (added 28 Dec 2026)
+
+- Swami Vivekananda Airport stands right behind the eastern map edge (really about 12 km out); GE Road leads to it (`ROAD` in `airfield.js`). Everything is code, no new asset files.
+- `src/raipur/airfield.js` = plan and frame (u along the runway, v towards the terminal), lanes for the traffic, fence. `airground.js` = runway, taxiways, car park, road, lamps. `airport.js` = buildings, people, vehicles, colliders.
+- `plane-model.js` = airliner and flight deck. `plane.js` = flying (`Planes`, `g.plane`): own jet, a jet that lands, parks and leaves by itself (`aiGo`), parked ones, cameras, display, sound, friends (`pl` message).
+- Keys: W/S power and brake, A/D turn, arrow up/down nose, R to the runway, C camera, F in/out. Phone: left thumb, Power, Brake. Menu: "Fly a plane".
+- Walkable ground outside the city is made of 300 m tiles in `solid.js`: on a box many kilometres wide the walking figure sank in.
+- Surfaces with `K.in(1.5)` are lit halls (kit.js, `vIn>1.2`).
+- Invented airlines only: CG Air, Mahanadi, Bastar Wings.
+- Not tested: a real phone, how the sounds are to the ear, two real players flying together (only a simulated friend plane).
+
+## Fighting (added 28 Dec 2026)
+
+- `src/raipur/fight.js` (punches, kicks, combos) and `guns.js` (pistol, rifle). Moves come from CMU mocap and the Quaternius library, see CREDITS.md.
