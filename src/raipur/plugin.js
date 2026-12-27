@@ -6,6 +6,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath }
 const HERE = path.dirname(fileURLToPath(import.meta.url)), SRC = path.dirname(HERE), Q = '?raipur';
 const PATCH = {
   'main.js': [
+    ['this.people2?.()', "warm(['m/crowd.bin', ...SCHOOL.map(n => `raipur/school-${n}.bin`)]).then(() => warm(['suv', 'taxi', 'van', 'bus', 'truck', 'pickup', 'electric', 'police', 'ambulance', 'supercar', 'concept', 'v12', 'rally', 'trophy', 'titan'].filter(n => n !== this.save.car && !this.fleet?.got?.[n]).map(n => `v/${n}_lod.glb`))); warmPics([...CROWD.map(n => `m/crowd-${n}.webp`), ...SCHOOL.map(n => `raipur/school-${n}.webp`)])"], ['const first = warm(', "const CROWD = ['Business_Male_01', 'Female_Adult_02', 'Female_Adult_05', 'Male_Adult_04', 'Male_Adult_06', 'Male_Adult_08'], SCHOOL = ['boy', 'boy2', 'girl', 'saree', 'kurta', 'father', 'sir']; const first = warm("],
     ['new THREE.Vector3(-300, 8, 900)', 'new THREE.Vector3(START[0], 0, START[1])'], ["import { CITY, inCity } from './shared/layout.js';", "import { CITY, inCity, START } from './shared/layout.js';"],
     // money, cars and settings are shared with the island; gems, race times and cameras are kept apart
     ["...s.save }; delete this.save.shown;", "...s.save }; Object.assign(this.save, { stars: [], cams: {}, best: {}, ...this.save.raipur }); delete this.save.raipur; delete this.save.shown;"],

@@ -14,7 +14,7 @@ export async function get(input, init) { await slot(); try { const f = fast(inpu
 const ROOT = new URL('./', location.href).pathname, small = u => { const p = u.pathname.startsWith(ROOT) ? u.pathname.slice(ROOT.length) : ''; if (PHONE && (SMALL.has(p) || /^v\/\w+\.glb$/.test(p) && !/_lod/.test(p))) u.pathname = ROOT+'m/'+p; return u; }, Z = import.meta.env.PROD && /\.(fbx|env|glb)$/;
 const packed = async u => { const r = await get(u.href+'.z'); if (!r.ok) return get(u.href); return new Response(await gunzip(await r.arrayBuffer()), { status: 200, headers: { 'content-type': 'application/octet-stream' } }); };
 // big files that are needed a little later: asked for at once, so that they travel while the city is being built
-const early = new Map(); export const warm = L => { for (const f of L) { const k = new URL(f, location.href).href, p = globalThis.fetch(f); p.catch(() => early.delete(k)); early.set(k, p); } };
+const early = new Map(); export const warm = L => Promise.allSettled(L.map(f => { const k = new URL(f, location.href).href, p = globalThis.fetch(f); p.catch(() => early.delete(k)); early.set(k, p); return p; }));
 globalThis.fetch = (input, init) => { const u = new URL(input.url || input, location.href), m = (init?.method || input.method || 'GET').toUpperCase(), e = m === 'GET' && early.get(u.href); if (e) { early.delete(u.href); return e; } return u.origin === location.origin && /^http/.test(u.protocol) && m === 'GET' ? (small(u), Z) && Z.test(u.pathname) ? packed(u) : get(u.href, init) : raw(input, init); };
 // pictures: fetched the same way, then handed to three as before
 // computers also start with the small copies of the big ground, wall and player pictures (0.9 instead of 10 MB); sharpen() brings the full ones later
