@@ -3,7 +3,7 @@ import * as THREE from 'three'; import { MeshoptSimplifier as MS } from 'meshopt
 import { Fleet as Base, NAMES as ALL } from '../fleet.js?base'; export { PAINTS, Ent } from '../fleet.js?base'; import { SPEC } from '../car.js'; import { autoBody, autoWheel, autoGlass } from './vehicles.js'; import { busBody, busWheel, busGlass, BUSES, BUSMETA } from './busmodel.js';
 export const NAMES = [...ALL];
 export const AUTOS = { autoY: [[.60,.36,.012], [.013,.013,.014]], autoG: [[.012,.13,.045], [.50,.34,.02]], autoB: [[.62,.63,.62], [.02,.07,.28]] };
-for (const n in AUTOS) SPEC[n] = { m: 520, kw: 17, top: 78, f: 0, mu: .98, hz: 1.7, tr: .12, name: 'Auto Rickshaw', cls: 'Auto', snd: .78, cg: .34, df: 0, price: 0 };
+for (const n in AUTOS) SPEC[n] = { m: 760, kw: 25, top: 78, f: 0, mu: .98, hz: 1.7, tr: .12, name: 'Auto Rickshaw', cls: 'Auto', snd: .78, cg: .34, df: 0, price: 0 };
 for (const n in BUSES) SPEC[n] = { m: 9500, kw: 180, top: 95, f: 0, mu: .92, hz: 1.35, tr: .16, name: BUSES[n].b.old ? 'Shivnath Bus' : n === 'busA' ? 'Mahanadi Express' : 'Bastar Queen', cls: 'Bus', snd: .5, cg: .95, df: 0, price: 0 };
 const MADE = n => AUTOS[n] || BUSES[n];
 const I = new THREE.Matrix4(), w = (x, z) => ({ p: [x, .21, z], r: .21, w: .11 });
