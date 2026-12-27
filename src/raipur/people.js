@@ -14,6 +14,8 @@ export class People extends Base {
   async later() { const W = this.g.W, r = this.g.G.renderer, G = this.g.G, again = async (what, f) => { for (let i = 1; ; i++) try { return await f(); } catch (e) { console.warn('people', what, i, e); if (i > 7) return null; await new Promise(q => setTimeout(q, Math.min(15000, 1500*i))); } };
     const st = again('street', () => this.load(W.map, W.field, W.ways)), sc = again('school', () => schoolPeople(G)).then(s => { this.school = s; }); await Promise.all([st, sc]); if (this.school && this.fa) this.school.street(this.T, this.fa, W.places); await r.compileAsync(G.scene, G.camera).catch(() => {}); this.here = 1;
     if (!PHONE && !RAW) (async () => { await this.g.carsIn; await sleepy(this.g); await this.finer(); })().catch(e => console.warn('people, finer models', e)); }
+  // the files for a talk, right after the menu opens: the first person you meet should already have a moving face
+  async close() { for (const f of ['people/talk.bin', ...LIST.map(n => `people/${n}/model.fbx`)]) await fetch(f).then(r => r.arrayBuffer()).catch(() => {}); }
   // computers then get the full models in place of the light ones
   async finer() { const G = this.G, rest = () => new Promise(r => setTimeout(r, 30)), made = []; await MS.ready; for (const q of await this.bake(rest)) { await rest(); made.push(this.build(G, await q)); } await G.renderer.compileAsync(G.scene, G.camera).catch(() => {}); const old = this.kinds; this.kinds = made; for (const k of old) for (const m of [k.near, k.far]) { G.scene.remove(m); m.geometry.dispose(); m.dispose(); } for (const k of old) k.free(); this.fine = 1; }
   // from the original models (computer)
