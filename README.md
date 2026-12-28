@@ -1,5 +1,7 @@
 # CG Verse
 
+[Play CG Verse on Euphron](https://36garhmetaverse.euphron.in/)
+
 A realistic open-world game set in Raipur, Chhattisgarh. It runs in the browser on laptops and phones (three.js, Rapier).
 
 ```
