@@ -42,4 +42,27 @@ export function screen(ui, el) { const g = ui.g, cur = who(g.save.who).k; el.que
   el.querySelector('#who').onclick = async e => { const b = e.target.closest('button'); if (!b || g.casting) return; haptic.tick(); el.querySelectorAll('#who button').forEach(q => q.classList.toggle('on', q === b)); b.classList.add('wait'); try { await choose(g, b.dataset.k); } catch (q) { console.warn('cast', q); } b.classList.remove('wait'); if (!el.hidden) ui.toggleCast(); }; }
 
 // a person of the city in a uniform: the same figure with pictures of its own
-export function outfit(p, C) { const M = new Map(), own = t => { const k = document.createElement('canvas'); k.width = t.image.width; k.height = t.image.height; k.getContext('2d').drawImage(t.image, 0, 0); const c = new THREE.CanvasTexture(k); c.flipY = t.flipY; c.colorSpace = t.colorSpace; c.anisotropy = t.anisotropy; c.wrapS = t.wrapS; c.wrapT = t.wrapT; return c; }; p.obj.traverse(q => { if (!q.isMesh) return; const f = m => { if (M.has(m)) return M.get(m); const n = m.clone(); n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.defines = m.defines; n.userData = m.userData; n.map = own(m.map); M.set(m, n); return n; }; q.material = Array.isArray(q.material) ? q.material.map(f) : f(q.material); }); let b, h; for (const [m, n] of M) if (!m.alphaTest) { if (m.roughness > .7) b = n.map; else h = n.map; } if (b && h) paint(C, b, h, null); }
+export function outfit(p, C) {
+  const copies = new Map();
+  let body, head;
+  const copy = m => {
+    // Hair uses an optional opacity map. Only body and head need repainting.
+    if (m.alphaTest || !m.map?.image) return m;
+    if (copies.has(m)) return copies.get(m);
+    const n = m.clone(), t = m.map;
+    n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.defines = m.defines;
+    // paint creates its own canvas. Keep the original image usable if canvas readback fails.
+    const c = n.map = new THREE.CanvasTexture(t.image);
+    c.flipY = t.flipY; c.colorSpace = t.colorSpace; c.anisotropy = t.anisotropy; c.wrapS = t.wrapS; c.wrapT = t.wrapT;
+    if (m.roughness > .7) body = c; else head = c;
+    copies.set(m, n);
+    return n;
+  };
+  p.obj.traverse(q => {
+    if (q.isMesh) q.material = Array.isArray(q.material) ? q.material.map(copy) : copy(q.material);
+  });
+  if (body && head) {
+    try { paint(C, body, head, null); }
+    catch (error) { console.warn('Could not paint outfit', error); }
+  }
+}
