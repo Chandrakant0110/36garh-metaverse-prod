@@ -11,7 +11,7 @@ Object.assign(globalThis, {
   setInterval(fn) { tick = fn; },
   WebSocket:class {
     static OPEN = 1;
-    constructor() { socket = this; this.readyState = 1; }
+    constructor(url) { socket = this; this.url = url; this.readyState = 1; }
     send(data) { updates.push(JSON.parse(data)); }
     close() { this.readyState = 3; }
   }
@@ -23,6 +23,7 @@ livePlayers(game);
 assert.equal(socket, undefined);
 location.hostname = 'open-island-lac.vercel.app';
 livePlayers(game);
+assert.equal(socket.url, 'wss://cg-verse-live.chandrakant-21-07-2003.workers.dev/live');
 socket.onopen();
 assert.equal(updates.at(-1).active, false);
 events.click();
@@ -65,7 +66,9 @@ assert.ok(label.hidden && socket.readyState === 3);
 document.hidden = false;
 Object.defineProperty(navigator, 'userAgentData', {value:{platform:'Android', getHighEntropyValues:async () => ({model:'motorola edge 60 pro'})}});
 const start = {state:'menu', G:{renderer}};
+location.hostname = '36garhmetaverse.euphron.in';
 livePlayers(start);
+assert.equal(socket.url, 'wss://36garhmetaverse.euphron.in/live');
 socket.onopen();
 events.click();
 start.started = 1;

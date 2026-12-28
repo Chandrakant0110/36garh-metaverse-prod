@@ -1,4 +1,4 @@
-import { device } from './live.js';
+import { apiHost, device } from './live.js';
 
 const prompts = {
   bug: ['What happened?', 'Where were you? What did you do just before the problem?'],
@@ -55,7 +55,9 @@ export function setupFeedback(form) {
         report.model = await device();
         report.browser = browser();
       }
-      const res = await fetch('https://cg-verse-live.chandrakant-21-07-2003.workers.dev/feedback', {
+      const host = apiHost();
+      if (!host) throw Error();
+      const res = await fetch(`https://${host}/feedback`, {
         method: 'POST', body: JSON.stringify(report), credentials: 'omit', referrerPolicy: 'no-referrer',
         signal: AbortSignal.timeout(12000)
       });

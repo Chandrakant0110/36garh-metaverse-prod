@@ -3,8 +3,13 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
 
-const origin = 'https://open-island-lac.vercel.app';
 const base = 'http://127.0.0.1:8798';
+const origin = process.argv.includes('--same-origin') ? base : 'https://open-island-lac.vercel.app';
+if (origin === base) {
+  const game = await fetch(base);
+  assert.match(await game.text(), /<title>CG Verse<\/title>/);
+  assert.equal(game.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+}
 const login = key => fetch(base + '/login', {method:'POST', body:new URLSearchParams({key}), redirect:'manual'});
 assert.equal((await fetch(base + '/stats')).status, 401);
 assert.equal((await fetch(base + '/live')).status, 403);
@@ -132,7 +137,7 @@ assert.equal(entry.model,model);
 assert.equal(entry.browser,'Chrome');
 assert.equal(entry.token,undefined);
 assert.equal((await stats()).feedback.pending,initial.pending+1);
-assert.equal((await change(entry.id,'Fixed',origin)).status,403);
+assert.equal((await change(entry.id,'Fixed','https://example.org')).status,403);
 assert.equal((await change(entry.id,'unknown')).status,400);
 assert.equal((await change(entry.id,'In review')).status,204);
 assert.equal((await inbox('?status=In%20review')).items[0].id,entry.id);

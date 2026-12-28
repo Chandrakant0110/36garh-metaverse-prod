@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import dashboard from './dashboard.html';
 
-const GAME = 'https://open-island-lac.vercel.app';
+const VERCEL = 'https://open-island-lac.vercel.app';
 const categories = ['bug', 'feature', 'place'];
 const statuses = ['New', 'In review', 'Planned', 'Fixed'];
 const modelName = /^[a-zA-Z0-9][a-zA-Z0-9 ._()+-]{0,63}$/;
@@ -11,7 +11,7 @@ const failures = ['load-init', 'load-gpu', 'start-js', 'start-stall', 'start-gpu
 const day = ms => new Date(ms + 19800000).toISOString().slice(0, 10); // Raipur, UTC+05:30
 const headers = {
   'Cache-Control': 'private, no-store',
-  'Content-Security-Policy': `default-src 'none'; img-src ${GAME}; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+  'Content-Security-Policy': `default-src 'none'; img-src 'self' ${VERCEL}; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff'
 };
@@ -25,9 +25,11 @@ function authorized(key, secret) {
 export default {
   async fetch(request, env) {
     const { pathname, origin, searchParams } = new URL(request.url);
+    // Euphron serves the game and API together. Vercel uses a separate Worker.
+    const GAME = env.ASSETS ? origin : VERCEL;
     const world = env.WORLDS.getByName('raipur');
     const deny = status => new Response(null, { status, headers });
-    const page = (html, status = 200) => new Response(html, {
+    const page = (html, status = 200) => new Response(env.ASSETS ? html.replaceAll(VERCEL, '') : html, {
       status, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' }
     });
     if (pathname === '/live') {

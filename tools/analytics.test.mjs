@@ -12,7 +12,7 @@ assert.ok(!readFileSync('dist/raipur.html', 'utf8').includes('/_vercel/insights/
 
 const scripts = [], timers = [], window = {};
 const document = { createElement: tag => ({ tagName: tag.toUpperCase() }), head: { append: s => scripts.push(s) } };
-for (const hostname of ['localhost', 'open-island-preview.vercel.app', 'open-island-lac.vercel.app']) {
+for (const hostname of ['localhost', 'open-island-preview.vercel.app', '36garhmetaverse.euphron.in', 'open-island-lac.vercel.app']) {
   const location = new URL('https://' + hostname + '/?touch=1#play=abcdefghijkl');
   runInNewContext(analytics[0], { window, document, location });
   assert.equal(scripts.length, hostname === 'open-island-lac.vercel.app' ? 1 : 0);

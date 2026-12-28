@@ -10,9 +10,13 @@ export async function device() {
   return model && model !== 'K' && /^[a-zA-Z0-9][a-zA-Z0-9 ._()+-]{0,63}$/.test(model) ? model : 'Android (unknown model)';
 }
 
-const endpoint = 'wss://cg-verse-live.chandrakant-21-07-2003.workers.dev/live';
+export function apiHost() {
+  const host = location.hostname;
+  if (host === 'open-island-lac.vercel.app') return 'cg-verse-live.chandrakant-21-07-2003.workers.dev';
+  if (host === '36garhmetaverse.euphron.in' || host === 'cg-verse-test-7d2ecd7.chandrakant-21-07-2003.workers.dev') return host;
+}
 function browserId() {
-  if (location.hostname !== 'open-island-lac.vercel.app' || !globalThis.WebSocket || !crypto.randomUUID) return;
+  if (!apiHost() || !globalThis.WebSocket || !crypto.randomUUID) return;
   let id = crypto.randomUUID();
   try {
     const saved = localStorage.getItem('cgPlayer');
@@ -28,7 +32,7 @@ export async function loadFailure(kind) {
   if (!id || document.hidden) return;
   try {
     const model = await device();
-    const ws = new WebSocket(endpoint);
+    const ws = new WebSocket(`wss://${apiHost()}/live`);
     ws.onopen = () => ws.send(JSON.stringify({ id, active:false, play:false, issue:{kind, model} }));
     setTimeout(() => ws.close(), 5000);
   } catch {}
@@ -76,7 +80,7 @@ export function livePlayers(g) {
       retry = now + backoff + 1000*Math.random();
       backoff = Math.min(60000, backoff*2);
       let ws;
-      try { ws = new WebSocket(endpoint); } catch { return; }
+      try { ws = new WebSocket(`wss://${apiHost()}/live`); } catch { return; }
       socket = ws;
       lastReply = now;
       sent = undefined;
