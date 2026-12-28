@@ -33,7 +33,16 @@
   - Fixed on the way: getting into a vehicle from the far side threw it away (the player's body pushed it); now that body is switched off while getting in, and an auto is open on both sides.
   - Tested in headless Chrome only (computer and phone layout). Not tested: a real phone, the sounds by ear.
   - Later ideas agreed as "baad me": last bench, tiffin, bunk, homework, report card, canteen, annual function, farewell, haunted school; outside: gully cricket, chai tapri, baaraat, Holi/Diwali, kites, treasure, ambulance, reel making.
-- Size of `dist/` is about 96 MB; keep it under 100.
+- **Polish pass** (28 Dec 2026, user: "jitna glitch hai sab hata do, smooth, professional", "bike, cycle", "acche font, naya menu", "alag characters", "JCB, tractor, tempo, tirri"):
+  - Menu and text: new menu in `index.html` + `src/raipur/cg.css` + `src/raipur/ui.js`, font Archivo (`public/cg/archivo.woff2`). Any code that looks for menu parts must cope with changed markup (`Net.show()` once broke joining friends).
+  - Characters: `src/raipur/cast.js` (Rohan, Bhola, Meera, Ustad, Captain Anjali, Sharma ji; each with a vehicle and a perk, clothes recoloured from the crowd models, portraits `public/cast/`). Friends see the chosen one.
+  - Vehicles made in code: `bikemodel.js`, `cyclemodel.js`, `two.js` (riding, lean), `workmodel.js` (JCB with loader on the nitro key, tractor, tempo, tirri), `driver.js` (people in vehicles). `Fleet.lamps()` finds where the lamps of these sit, for the glow after dark.
+  - Garage: `room()` in `plugin.js` checks for space; without it the vehicle is put into the nearest lane (`recover()`). The last own vehicle standing there goes back. Vehicles left standing sleep (no gravity) until touched.
+  - Map: `tools/satellite.mjs` draws `public/raipur/map.avif` (city), `map-air.webp` (airport), `map-wide.webp` (land around) from the game's own data; phone sizes in `public/m/raipur/`. `src/raipur/clean-marks.mjs` removed doubled road marks from the map data (run `pack.mjs` after it).
+  - Start: `src/raipur/warmup.js` prepares shaders and pictures while the menu is open; if Play comes earlier a title covers the rest (at most 2.6 s). `public/people/few.json` holds the light far figures (falls back to computing them).
+  - Speed: `buildings.js` fast helpers, materials compiled in parallel, crowd models built one after another. Measuring: `tools/two.mjs` lines `PROF on` ... `PROF off 60`.
+  - `PATCH` in `plugin.js` is one object: a file name written twice silently drops the first one (the train and school head lights were lost that way for a while).
+- Size of `dist/` is about 99.6 MB; keep it under 100: something must go before anything big is added.
 - A new file in `public/` is served by the dev server only after `touch src/raipur/plugin.js`.
 
 Realistic open-world driving game (three.js, WebGL2, Rapier physics). Play: double-click `Play.command` (serves `dist/` on port 4200 and opens Chrome).

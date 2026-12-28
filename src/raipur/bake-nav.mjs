@@ -1,6 +1,6 @@
-// OSM road centre lines -> lane graph for traffic + road graph for GPS/police + the minimap picture.
-// run from the game folder: node src/raipur/bake-nav.mjs   (reads raipur-sample/data, writes src/raipur/data and public/raipur/map.webp; then run pack.mjs)
-import fs from 'node:fs'; import sharp from 'sharp';
+// OSM road centre lines -> lane graph for traffic + road graph for GPS/police .
+// run from the game folder: node src/raipur/bake-nav.mjs   (reads raipur-sample/data, writes src/raipur/data; then run pack.mjs)
+import fs from 'node:fs';
 const S = new URL('../../raipur-sample/', import.meta.url), OUT = new URL('../../public/raipur/', import.meta.url), DATA = new URL('./data/', import.meta.url);
 import { WIDE, elements, PLAY, ALL, inside } from '../../raipur-sample/tools/area.mjs'; const E = elements(new URL('data/', S));
 const map = JSON.parse(fs.readFileSync(new URL('public/data/map.json', S)));
@@ -56,7 +56,4 @@ const gates = []; for (const r of drive) for (let i = 1; i < r.P.length; i++) { 
 const named = {}; for (const r of roads) if (r.t.name) named[r.t.name] = 1;
 fs.writeFileSync(new URL('nav.json', DATA), JSON.stringify({ edges: edges.map(e => ({ p: e.P.flat(), sp: e.sp, l: e.lane, ...(e.node >= 0 ? { j: [e.node, e.ax, e.dir, e.light ? 1 : e.give ? 2 : e.hw ? 3 : 0] } : {}) })), conn, tl, V: V2, A: A2, gates })); for (const f of ['map.json', 'field.bin']) fs.copyFileSync(new URL('public/data/'+f, S), new URL(f, DATA));
 const nx = new Map(); for (const [a, b] of conn) put(nx, a, b); console.log('lanes', edges.length, 'km', (edges.reduce((s, e) => s+arc(e.P).at(-1), 0)/1000).toFixed(1), 'links', conn.length, 'dead', edges.filter(e => !nx.has(e.i)).length, 'dead inside', edges.filter(e => !nx.has(e.i) && inB(e.P.at(-1), 40)).map(e => e.P.at(-1).map(Math.round).join()).join(' | '), 'uturns', uturn, 'graph', V.length, '->', V2.length, 'gates', gates.length);
-// ---------------------------------------------------------------- map picture, 1 px = 1 m
-const M = 60, W = X1-X0+2*M, H = Z1-Z0+2*M, ring = R => R.map(r => 'M'+r.map(p => (p[0]-X0+M).toFixed(1)+' '+(p[1]-Z0+M).toFixed(1)).join('L')+'Z').join(''), line = r => 'M'+r.P.map(p => (p[0]-X0+M).toFixed(1)+' '+(p[1]-Z0+M).toFixed(1)).join('L'), bl = map.b.map(b => { let s = 'M'; for (let i = 0; i < b.p.length; i += 2) s += (i ? 'L' : '')+(b.p[i]-X0+M).toFixed(1)+' '+(b.p[i+1]-Z0+M).toFixed(1); return s+'Z'; }).join('');
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="100%" height="100%" fill="#4b5148"/><path d="${ring(map.rings.park)}" fill="#4f7446"/><path d="${bl}" fill="#6b6a62"/>${E.filter(e => e.tags?.railway === 'rail' && e.geometry).map(e => `<path d="M${e.geometry.map(p => { const q = pr(p); return (q[0]-X0+M).toFixed(1)+' '+(q[1]-Z0+M).toFixed(1); }).join('L')}" fill="none" stroke="#23282a" stroke-width="2.6"/>`).join('')}<path d="${ring(map.rings.water)}" fill="#2f6f93" fill-rule="evenodd"/>${[[r => !r.maj, 5, '#a3a199'], [r => r.maj && !r.up, 0, '#1d2226'], [r => r.maj && !r.up, -2.2, '#f0ece2'], [r => r.up, 1, '#1d2226'], [r => r.up, -1.5, '#f3c266']].map(([f, w, c]) => drive.filter(f).map(r => `<path d="${line(r)}" fill="none" stroke="${c}" stroke-width="${(r.w+(w || 2.5)).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')).join('')}</svg>`;
-await sharp(Buffer.from(svg), { unlimited: true }).webp({ quality: 88 }).toFile(new URL('map.webp', OUT).pathname.replaceAll('%20', ' ')); console.log('map', W, H);
+// the picture of the map is made by tools/satellite.mjs

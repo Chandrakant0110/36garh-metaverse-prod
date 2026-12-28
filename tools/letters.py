@@ -3,7 +3,7 @@
 import json
 from fontTools.ttLib import TTFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
-f = TTFont('public/cg/teko-700.woff2'); gs = f.getGlyphSet(); cm = f.getBestCmap(); cap = 0; out = {}
+f = TTFont('tools/teko-700.woff2'); gs = f.getGlyphSet(); cm = f.getBestCmap(); cap = 0; out = {}
 def quad(a, b, c, n=4): return [[(1-t)**2*a[k]+2*t*(1-t)*b[k]+t*t*c[k] for k in (0, 1)] for t in [i/n for i in range(1, n+1)]]
 def cub(a, b, c, d, n=5): return [[(1-t)**3*a[k]+3*t*(1-t)**2*b[k]+3*t*t*(1-t)*c[k]+t**3*d[k] for k in (0, 1)] for t in [i/n for i in range(1, n+1)]]
 for ch in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -.':

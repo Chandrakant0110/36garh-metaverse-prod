@@ -16,7 +16,7 @@
 - Aiming, reloading and some fight moves: Universal Animation Library 1 and 2 by Quaternius, CC0
 - Gun shots: "Gunshot Sounds" by Tabasco, OpenGameArt, CC0. Punch, swing and reload sounds are made in code
 - Raipur map data: © OpenStreetMap contributors, Open Database License (ODbL), https://www.openstreetmap.org/copyright. The derived map files in `public/raipur/` are under the same licence.
-- Fonts: Teko and Mukta, Ek Type, SIL Open Font License 1.1 (files from Fontsource)
+- Fonts: Archivo, Omnibus-Type, SIL Open Font License 1.1 (menus and all text; `archivo-rupee.woff2` holds only the rupee sign). Teko, Ek Type, SIL Open Font License 1.1 (outlines of painted lettering, only used by `tools/letters.py`)
 - Code libraries: three.js, postprocessing, n8ao, Rapier, Trystero (MIT, connects friends; players are introduced through public Nostr relays and the STUN servers of Google and Cloudflare)
 
 Car names, logos and shapes of real makers belong to their owners. This copy is for private play; swap the Ferrari model before publishing or selling the game.
