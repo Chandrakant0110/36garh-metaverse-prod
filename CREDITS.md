@@ -20,3 +20,8 @@
 - Code libraries: three.js, postprocessing, n8ao, Rapier, Trystero (MIT, connects friends; players are introduced through public Nostr relays and the STUN servers of Google and Cloudflare)
 
 Car names, logos and shapes of real makers belong to their owners. This copy is for private play; swap the Ferrari model before publishing or selling the game.
+
+## Skeleton in the biology lab of Holy Cross School
+
+- `public/raipur/skeleton.bin`, made by `tools/skeleton.mjs` (simplified and sorted into joints) from the bone models of BodyParts3D. BodyParts3D, Copyright © 2008 Life Science Integrated Database Center (Database Center for Life Science) licensed by CC Attribution-Share Alike 2.1 Japan, https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en, http://lifesciencedb.jp/bp3d. Files taken from https://github.com/Kevin-Mattheus-Moerman/BodyParts3D. `skeleton.bin` is shared under the same licence.
+- Posters, blackboards, name plates, stage and all sounds of the school missions (bell, bones, heartbeat) are drawn or made in code. Kabir, Mr Bones, the watchman and the principal are invented.
