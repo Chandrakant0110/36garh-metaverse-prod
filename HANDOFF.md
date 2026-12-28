@@ -2,6 +2,7 @@
 
 ## Now (28 Dec 2026, read this first; older sections below describe how it was before)
 
+- **Production and traffic for this fork**. Vercel builds `Chandrakant0110/open-island` from `main` at [open-island-lac.vercel.app](https://open-island-lac.vercel.app/). The manual deployment and jsDelivr steps below describe the older site. Use [Analytics](https://vercel.com/chandrakant0110s-projects/open-island/analytics) for visitors, page views and referrers, and [Usage](https://vercel.com/chandrakant0110s-projects/open-island/usage) for data transfer and CDN requests. The tracker in `index.html` runs only on that production hostname. If the domain changes, update the hostname and run `npm run build && node --test tools/analytics.test.mjs`.
 - The game is called **CG Verse** and has one map, Raipur. `index.html` is the game, `raipur.html` only forwards to it. `island.html` and the island's `src/` files are kept but not built.
 - Same link for laptop and phone; `src/device.js` decides (`PHONE`, `TOUCH`). Touch buttons `src/touch.js`, vibration `haptic()`, small phone files in `public/m/` made by `tools/phone-assets.mjs`, `phone-cars.mjs`, `phone-crowd.mjs` (run again after changing a source file).
 - Driving: arcade steering `arc` in `src/car.js`; `tame()` there limits spin, lift and speed jumps so that cars are not thrown about.
