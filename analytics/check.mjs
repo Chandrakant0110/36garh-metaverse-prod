@@ -103,3 +103,45 @@ try {
   report(crashed, failed, undefined, {kind:'start-js',model:'<script>'});
   assert.equal((await closed)[0].code, 1008);
 } finally { for (const ws of [pressed, crashed, invite, retry]) ws.close(); }
+
+// Player submissions never grant read access. Only the owner can change status.
+const owner = {Cookie:cookie.split(';')[0]};
+const submit = (report, from = origin) => fetch(base+'/feedback', {
+  method:'POST', headers:{Origin:from}, body:JSON.stringify(report)
+});
+const inbox = async query => (await fetch(base+'/inbox'+query, {headers:owner})).json();
+const change = (id,status,from=base) => fetch(base+'/inbox', {
+  method:'POST', headers:{...owner, Origin:from}, body:JSON.stringify({id,status})
+});
+assert.equal((await fetch(base+'/inbox')).status,401);
+assert.equal((await fetch(base+'/inbox',{method:'POST'})).status,401);
+const initial = (await stats()).feedback;
+const bug = {token:crypto.randomUUID(),category:'bug',message:'  खेल शुरू नहीं हुआ  ',model,browser:'Chrome'};
+assert.equal((await submit(bug,'https://example.org')).status,403);
+assert.equal((await submit({...bug,message:'   '})).status,400);
+assert.equal((await submit({...bug,category:'invalid'})).status,400);
+assert.equal((await submit({...bug,message:'x'.repeat(1201)})).status,400);
+assert.equal((await submit({...bug,category:'place'})).status,400);
+const result = await submit(bug);
+assert.equal(result.status,204);
+assert.equal(result.headers.get('Access-Control-Allow-Origin'),origin);
+assert.equal((await submit(bug)).status,204);
+const {items:[entry]} = await inbox('?category=bug&status=New');
+assert.equal(entry.message,bug.message.trim());
+assert.equal(entry.model,model);
+assert.equal(entry.browser,'Chrome');
+assert.equal(entry.token,undefined);
+assert.equal((await stats()).feedback.pending,initial.pending+1);
+assert.equal((await change(entry.id,'Fixed',origin)).status,403);
+assert.equal((await change(entry.id,'unknown')).status,400);
+assert.equal((await change(entry.id,'In review')).status,204);
+assert.equal((await inbox('?status=In%20review')).items[0].id,entry.id);
+for (const category of ['feature','place']) {
+  assert.equal((await submit({category,token:crypto.randomUUID(),message:'Raipur '+category})).status,204);
+  assert.equal((await inbox('?category='+category)).items[0].category,category);
+}
+const recent = await stats();
+assert.equal(recent.feedback.pending,initial.pending+2);
+assert.equal((await inbox('?before='+recent.feedback.latest)).items[0].category,'feature');
+assert.equal(recent.total.attempts,baseline.total.attempts+2);
+assert.ok(!JSON.stringify(recent).includes(entry.message));

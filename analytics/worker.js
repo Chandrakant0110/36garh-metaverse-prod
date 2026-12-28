@@ -2,6 +2,10 @@ import { DurableObject } from 'cloudflare:workers';
 import dashboard from './dashboard.html';
 
 const GAME = 'https://open-island-lac.vercel.app';
+const categories = ['bug', 'feature', 'place'];
+const statuses = ['New', 'In review', 'Planned', 'Fixed'];
+const modelName = /^[a-zA-Z0-9][a-zA-Z0-9 ._()+-]{0,63}$/;
+const browsers = ['Chrome', 'Edge', 'Firefox', 'Safari', 'Samsung Internet', 'Opera', 'Other'];
 const launches = ['pressed', 'started', 'other'];
 const failures = ['load-init', 'load-gpu', 'start-js', 'start-stall', 'start-gpu', 'game-js', 'game-stall', 'game-gpu'];
 const day = ms => new Date(ms + 19800000).toISOString().slice(0, 10); // Raipur, UTC+05:30
@@ -20,7 +24,7 @@ function authorized(key, secret) {
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+    const { pathname, origin, searchParams } = new URL(request.url);
     const world = env.WORLDS.getByName('raipur');
     const deny = status => new Response(null, { status, headers });
     const page = (html, status = 200) => new Response(html, {
@@ -31,6 +35,22 @@ export default {
       if (request.method !== 'GET' || request.headers.get('Upgrade') !== 'websocket') return deny(426);
       const { success } = await env.CONNECTIONS.limit({ key: request.headers.get('CF-Connecting-IP') || 'unknown' });
       return success ? world.fetch(request) : deny(429);
+    }
+    if (pathname === '/feedback' && request.method === 'POST') {
+      if (request.headers.get('Origin') !== GAME) return deny(403);
+      const reply = status => new Response(null, {status, headers:{...headers, 'Access-Control-Allow-Origin':GAME}});
+      const length = Number(request.headers.get('Content-Length'));
+      if (!(length > 0 && length <= 8192)) return reply(413);
+      const { success } = await env.FEEDBACK.limit({key:request.headers.get('CF-Connecting-IP') || 'unknown'});
+      if (!success) return reply(429);
+      const { token, category, message, model = '', browser = '' } = await request.json().catch(() => null) || {};
+      if (typeof token !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(token) ||
+          !categories.includes(category) || typeof message !== 'string' || !message.trim() ||
+          message.length > 1200 || message.includes('\0') ||
+          ((model !== '' || browser !== '') && (category !== 'bug' || typeof model !== 'string' ||
+            !modelName.test(model) || !browsers.includes(browser)))) return reply(400);
+      await world.submitFeedback(token, category, message.trim(), model, browser);
+      return reply(204);
     }
     if (pathname === '/logout' && request.method === 'POST') {
       return new Response(null, { status: 303, headers: { ...headers, Location: '/dashboard',
@@ -43,9 +63,26 @@ export default {
       return new Response(null, { status: 303, headers: { ...headers, Location: '/dashboard',
         'Set-Cookie': `__Host-verse=${key}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000` } });
     }
-    if (request.method !== 'GET') return deny(405);
     const key = request.headers.get('Cookie')?.match(/(?:^|; *)__Host-verse=([a-f0-9]{64})(?:;|$)/)?.[1];
     const owner = authorized(key, env.OWNER_KEY);
+    if (pathname === '/inbox') {
+      if (!owner) return deny(401);
+      if (request.method === 'POST') {
+        if (request.headers.get('Origin') !== origin) return deny(403);
+        const length = Number(request.headers.get('Content-Length'));
+        if (!(length > 0 && length <= 128)) return deny(413);
+        const { id, status } = await request.json().catch(() => null) || {};
+        if (!Number.isSafeInteger(id) || id < 1 || !statuses.includes(status)) return deny(400);
+        return await world.setStatus(id, status) ? new Response(null, {status:204, headers}) : deny(404);
+      }
+      if (request.method !== 'GET') return deny(405);
+      const category = searchParams.get('category') || '', status = searchParams.get('status') || '';
+      const before = Number(searchParams.get('before') || Number.MAX_SAFE_INTEGER);
+      if ((category && !categories.includes(category)) || (status && !statuses.includes(status)) ||
+          !Number.isSafeInteger(before) || before < 1) return deny(400);
+      return Response.json(await world.inbox(category, status, before), {headers});
+    }
+    if (request.method !== 'GET') return deny(405);
     if (pathname === '/stats') return owner ? Response.json(await world.stats(), { headers }) : deny(401);
     if (pathname !== '/dashboard' && pathname !== '/') return deny(404);
     return page(owner ? dashboard.replace('data-view="login"', 'data-view="owner"') : dashboard);
@@ -62,6 +99,27 @@ export class World extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS milestones(id TEXT, metric TEXT, day TEXT, PRIMARY KEY(id, metric))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS counts(day TEXT, metric TEXT, n INTEGER, PRIMARY KEY(day, metric))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS problems(day TEXT, model TEXT, kind TEXT, reports INTEGER, last INTEGER, PRIMARY KEY(day, model, kind))');
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS feedback(
+      id INTEGER PRIMARY KEY, token TEXT UNIQUE, created INTEGER, category TEXT,
+      message TEXT, model TEXT, browser TEXT, status TEXT DEFAULT 'New')`);
+    this.sql.exec('CREATE INDEX IF NOT EXISTS feedback_status ON feedback(status)');
+  }
+
+  submitFeedback(token, category, message, model, browser) {
+    // A retry after a missing response must not create a second report.
+    this.sql.exec(`INSERT INTO feedback(token,created,category,message,model,browser)
+      VALUES (?,?,?,?,?,?) ON CONFLICT(token) DO NOTHING`, token, Date.now(), category, message, model, browser);
+  }
+
+  setStatus(id, status) {
+    return this.sql.exec('UPDATE feedback SET status=? WHERE id=? RETURNING id', status, id).toArray().length > 0;
+  }
+
+  inbox(category, status, before) {
+    const rows = this.sql.exec(`SELECT id,created,category,message,model,browser,status FROM feedback
+      WHERE id < ? AND (? = '' OR category = ?) AND (? = '' OR status = ?)
+      ORDER BY id DESC LIMIT 21`, before, category, category, status, status).toArray();
+    return { items:rows.slice(0,20), more:rows.length > 20 };
   }
 
   fetch() {
@@ -107,7 +165,7 @@ export class World extends DurableObject {
     if (typeof id !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id) ||
         (launch !== undefined && (!launches.includes(launch) || play !== (launch !== 'other'))) ||
         (issue !== undefined && (!failures.includes(issue?.kind) || typeof issue?.model !== 'string' ||
-          !/^[a-zA-Z0-9][a-zA-Z0-9 ._()+-]{0,63}$/.test(issue.model))) ||
+          !modelName.test(issue.model))) ||
         (prev.id && prev.id !== id) || typeof active !== 'boolean' || typeof play !== 'boolean') {
       return ws.close(1008, 'Invalid update');
     }
@@ -191,6 +249,8 @@ export class World extends DurableObject {
         WHERE day=? ORDER BY reports DESC, last DESC LIMIT 12`, date).toArray();
       return data;
     };
-    return { live, online, days: dates.map(get), total: get('all'), now };
+    const feedback = this.sql.exec(`SELECT (SELECT MAX(id) FROM feedback) AS latest,
+      (SELECT COUNT(*) FROM feedback WHERE status='New') AS pending`).one();
+    return { live, online, days: dates.map(get), total: get('all'), feedback, now };
   }
 }

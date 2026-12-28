@@ -93,6 +93,36 @@ section,#login{background:var(--panel);border:1px solid var(--line);border-radiu
 .totals dt{color:var(--dim);font-size:14px}
 .totals dd{font-size:28px;font-weight:640;letter-spacing:-.04em;line-height:1.2;margin-top:5px}
 #issues{margin-bottom:18px}
+#feedbackLink{padding:8px 11px;border-radius:9px;border:1px solid #ffc34850;color:var(--gold)}
+#pending{background:var(--gold);color:#151418;padding:1px 7px;border-radius:10px;font-size:12px}
+#inbox{margin-bottom:18px;scroll-margin:16px}
+#inbox .row{flex-wrap:wrap;gap:12px}
+#inbox select{font:inherit;font-size:14px;border:1px solid #414550;color:var(--text);background:#22242b;border-radius:8px;padding:9px;cursor:pointer;max-width:100%}
+#inbox .group{flex-wrap:wrap}
+#inboxTitle span{color:var(--dim);font-size:14px;font-weight:450;margin-left:8px}
+#letters{margin-top:18px}
+#letters article{border-top:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px 18px}
+#letters article:last-child{padding-bottom:0}
+#letters p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+#letters select{grid-area:1/2/3/3}
+#letters select.new{color:var(--gold)}
+#letters time,#letters small,#emptyInbox{color:var(--dim);font-size:13px}
+#letters b{border-radius:6px;padding:4px 8px;font-size:13px;background:#66e1ba17;color:var(--mint)}
+#letters b.bug{color:#ffab9c;background:#ff948716}
+#letters b.place{color:#b9c7ff;background:#96adff1a}
+#inboxMessage{color:var(--gold);font-size:14px;margin-top:12px}
+#inboxMessage:empty{display:none}
+#more{margin-top:18px}
+@media(max-width:600px){
+  #feedbackLink{grid-area:2/2;justify-self:end;font-size:12px;padding:5px 8px}
+  .title #refresh{grid-row:1;justify-self:end}
+  #letters article{display:flex;flex-direction:column}
+  #inbox select{font-size:13px}
+  #inbox .group{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #reloadInbox{grid-column:1/-1;justify-content:center}
+  #letters select{align-self:flex-end}
+  #inboxTitle span{display:block;margin:4px 0 0}
+}
 #issues .row{flex-wrap:wrap;gap:12px}
 #impact{background:#262930;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600;color:var(--mint)}
 #impact.warn{background:#ff948716;color:#ffab9c}
@@ -237,7 +267,7 @@ input{display:block;width:100%;margin:8px 0 16px;border-color:#50535e;padding:12
 <main>
   <div class="row title">
     <h1>Player overview</h1>
-    <div class="group"><span class="status" id="status">Connecting…</span>
+    <div class="group"><a id="feedbackLink" href="#inbox">Feedback <span id="pending" hidden></span></a><span class="status" id="status">Connecting…</span>
       <button id="refresh" title="Refresh now" aria-label="Refresh now"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 14-1l1 4M4 13l1 4a8 8 0 0 0 14-1"/></svg></button>
     </div>
   </div>
@@ -285,6 +315,24 @@ input{display:block;width:100%;margin:8px 0 16px;border-color:#50535e;padding:12
       <tbody id="reports"></tbody>
     </table>
     <p class="hint">Top 12 device and issue combinations. Each browser reports its first failure per day. Some browsers share only a device family. An abrupt app exit may leave no report.</p>
+  </section>
+  <section id="inbox" aria-labelledby="inboxTitle">
+    <div class="row">
+      <h2 id="inboxTitle">Player feedback <span id="newCount"></span></h2>
+      <div class="group">
+        <select id="category" aria-label="Filter by category">
+          <option value="">All categories</option><option value="bug">Bug reports</option><option value="feature">Features</option><option value="place">Places</option>
+        </select>
+        <select id="filterStatus" aria-label="Filter by status">
+          <option value="">All statuses</option><option>New</option><option>In review</option><option>Planned</option><option>Fixed</option>
+        </select>
+        <button id="reloadInbox">Refresh</button>
+      </div>
+    </div>
+    <div id="letters"></div>
+    <p id="emptyInbox" hidden>No feedback yet.</p>
+    <p id="inboxMessage" role="status"></p>
+    <button id="more" hidden>Show older feedback</button>
   </section>
   <footer class="row">
     <details><summary>How counts work</summary>
@@ -368,6 +416,74 @@ if (document.body.dataset.view === 'owner') {
     });
   }
 
+  const letters = get('letters'), more = get('more'), category = get('category'), filter = get('filterStatus');
+  const labels = {bug:'Bug report', feature:'Feature idea', place:'Place suggestion'};
+  const notice = get('inboxMessage');
+  let cursor, latest, request = 0, saving = 0;
+  function letter(item) {
+    const row = document.createElement('article');
+    row.innerHTML = '<div class="group"><b></b><time></time><small></small></div><p dir="auto"></p>';
+    const tag = row.querySelector('b');
+    tag.className = item.category;
+    tag.textContent = labels[item.category];
+    row.querySelector('time').textContent = new Date(item.created).toLocaleString('en-IN', {
+      timeZone:'Asia/Kolkata', day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit'
+    }) + ' IST';
+    row.querySelector('small').textContent = [item.model, item.browser].filter(Boolean).join(' · ');
+    row.querySelector('p').textContent = item.message;
+    const select = filter.cloneNode(true);
+    select.removeAttribute('id');
+    select.options[0].remove();
+    select.value = item.status;
+    select.classList.toggle('new', item.status === 'New');
+    select.setAttribute('aria-label', 'Status for feedback ' + item.id);
+    select.onchange = async () => {
+      select.disabled = true;
+      saving++;
+      try {
+        const res = await fetch('/inbox', { method:'POST', body:JSON.stringify({id:item.id, status:select.value}), signal:AbortSignal.timeout(9000) });
+        if (res.status === 401) return location.replace('/dashboard');
+        if (!res.ok) throw Error();
+        item.status = select.value;
+        select.classList.toggle('new', item.status === 'New');
+        if (filter.value && filter.value !== item.status) row.remove();
+        get('emptyInbox').hidden = !!letters.childElementCount || !more.hidden;
+        notice.textContent = 'Status saved.';
+        refresh();
+      } catch {
+        select.value = item.status;
+        notice.textContent = 'Could not save that status. Try again.';
+      } finally { select.disabled = false; saving--; }
+    };
+    row.append(select);
+    return row;
+  }
+  async function inbox(append = false) {
+    const seq = ++request;
+    const params = new URLSearchParams({category:category.value, status:filter.value});
+    if (append) params.set('before', cursor);
+    more.disabled = true;
+    notice.textContent = 'Loading feedback…';
+    try {
+      const res = await fetch('/inbox?' + params, {signal:AbortSignal.timeout(9000)});
+      if (res.status === 401) return location.replace('/dashboard');
+      if (!res.ok) throw Error();
+      const result = await res.json();
+      if (seq !== request) return;
+      if (!append) letters.replaceChildren();
+      letters.append(...result.items.map(letter));
+      cursor = result.items.at(-1)?.id;
+      more.hidden = !result.more;
+      get('emptyInbox').hidden = !!letters.childElementCount;
+      get('emptyInbox').textContent = filter.value || category.value ? 'No feedback matches these filters.' : 'No feedback yet.';
+      notice.textContent = '';
+    } catch {
+      if (seq === request) notice.textContent = 'Could not load feedback. Select Refresh to retry.';
+    } finally { if (seq === request) more.disabled = false; }
+  }
+  more.onclick = () => inbox(true);
+  category.onchange = filter.onchange = get('reloadInbox').onclick = () => inbox();
+
   async function refresh() {
     const button = get('refresh');
     if (document.hidden || button.disabled) return;
@@ -378,6 +494,15 @@ if (document.body.dataset.view === 'owner') {
       if (!res.ok) throw Error();
       data = await res.json();
       render();
+      const feedback = data.feedback;
+      get('pending').hidden = !feedback.pending;
+      get('pending').textContent = number(feedback.pending);
+      get('newCount').textContent = number(feedback.pending) + ' new';
+      if (latest !== feedback.latest && !saving) {
+        if (latest === undefined || (!letters.contains(document.activeElement) && letters.childElementCount <= 20)) inbox();
+        else notice.textContent = 'New feedback arrived. Select Refresh to see it.';
+        latest = feedback.latest;
+      }
       get('live').textContent = number(data.live);
       get('online').textContent = number(data.online);
       get('peak').textContent = number(data.days.at(-1).peak);

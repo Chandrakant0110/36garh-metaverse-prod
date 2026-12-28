@@ -1,5 +1,5 @@
-// Ask for a model only on failure. Never send the user agent, error text or stack.
-async function device() {
+// Only requested on a failure or when included in a player bug report.
+export async function device() {
   const ua = navigator.userAgent || '';
   if (/iPhone|iPad/.test(ua)) return /iPad/.test(ua) ? 'iPad' : 'iPhone';
   if (!/Android/i.test(ua) && navigator.userAgentData?.platform !== 'Android') return 'Desktop or other';
