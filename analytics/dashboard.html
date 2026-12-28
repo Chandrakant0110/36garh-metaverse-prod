@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101413">
+<title>Player analytics · CG Verse</title>
+<style>
+:root{color-scheme:dark;--gold:#ffbd34;--fg:#f6f4ed;--muted:#afb9b4;--line:#343a37;--surface:#181d1b;--green:#6be8af}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1180px;padding:0 clamp(16px,4vw,48px) 32px;background:#101413;color:var(--fg);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+[data-view=login] main,[data-view=login] #logout,[data-view=owner] #login{display:none}
+header,nav,footer,.row,.switch,.summary{display:flex;align-items:center;gap:18px}
+header{padding:24px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:25px;font-weight:900;letter-spacing:-1.4px}.brand span,a:hover{color:var(--gold)}
+header small{border-left:1px solid var(--line);padding-left:18px}#logout{margin-left:auto}
+button,input{font:inherit;border-radius:8px;padding:10px 14px}
+button{background:none;color:var(--muted);border:1px solid var(--line);cursor:pointer;font-size:14px;font-weight:600}
+button:hover{background:#303835;color:white}button:active{transform:translateY(1px)}
+input{display:block;width:100%;border:1px solid #59635f;margin:8px 0 14px;background:#101413}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3vw,34px);letter-spacing:-1.3px}
+h2{font-size:19px;letter-spacing:-.45px}
+small,footer,p,.status,nav,a{font-size:14px;color:var(--muted)}
+a{text-underline-offset:4px}
+.row,footer{justify-content:space-between}
+.title{padding:26px 0 20px}
+.status{display:flex;align-items:center;gap:9px}
+.status:before,.dot{content:"";display:inline-block;border-radius:50%;width:8px;height:8px;background:currentColor}
+.fresh:before,.dot{color:var(--green);box-shadow:0 0 0 4px #66e5b310}
+.stale:before{color:var(--gold)}
+section,#login{padding:clamp(18px,2.6vw,30px);background:var(--surface);border:1px solid var(--line);border-radius:18px}
+#login{max-width:420px;margin:12vh auto}#login label{display:block;margin-top:26px}
+#login p{margin-top:10px}
+#login button{background:var(--gold);width:100%;color:#181a16;border-color:transparent;font-size:16px}
+.hero{position:relative;isolation:isolate;overflow:hidden;padding-block:28px;background:#171d1b}
+.hero:before{content:"";position:absolute;inset:0 0 0 36%;background:linear-gradient(90deg,#171d1b,transparent 38%),linear-gradient(0deg,#10141370,transparent 55%),url("https://open-island-lac.vercel.app/cg/chowk-m.webp") center 27%/cover;z-index:-1}
+.hero h2{display:flex;gap:10px;align-items:center;color:#e1ece5;letter-spacing:0;font-size:16px}
+.hero strong{display:block;font-size:clamp(66px,9vw,94px);line-height:1.1;font-weight:700;letter-spacing:-.05em;margin:6px 0 14px}
+.summary{gap:12px;color:#e0e5e2;font-size:14px;text-shadow:0 1px 4px #111}
+.summary span+span{border-left:1px solid #67736d;padding-left:12px}
+.summary b{color:white}
+.details{display:grid;grid-template-columns:1fr 1.32fr;gap:18px;margin:18px 0}
+.details section{min-width:0}
+.switch{gap:2px;border-radius:10px;padding:3px;background:#0e1311}
+.switch button{border:0;white-space:nowrap;padding:9px 12px}
+[aria-pressed=true]{background:#323b36;color:white}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;color:var(--muted);font-size:14px;margin:20px 0 0}
+.metrics div:first-child{grid-column:1/-1;border-bottom:1px solid var(--line);padding-bottom:18px}
+.metrics dd{margin:1px 0 0;color:var(--fg);font-weight:680;font-size:30px;letter-spacing:-.9px;line-height:1.24}
+.metrics div:first-child dd{color:var(--gold);font-size:48px}
+#history p{margin-top:6px}
+#chart{display:flex;height:205px;gap:8px;margin-top:17px;padding:0;list-style:none;margin-bottom:0}
+#chart li{display:flex;flex:1;align-items:center;flex-direction:column;gap:7px;font-size:13px;min-width:0}
+.track{height:100%;width:80%;max-width:44px;background:#242c28;border-radius:6px;display:flex;align-items:flex-end}
+.bar{width:100%;border-radius:5px;background:var(--gold)}
+time{white-space:nowrap;color:var(--muted)}
+li:last-child time{color:var(--gold);font-weight:650}
+.note{line-height:1.6;margin:0 2px}
+footer{border-top:1px solid var(--line);padding-top:20px;margin-top:24px;flex-wrap:wrap}
+@media(max-width:830px){.details{grid-template-columns:1fr}.hero:before{inset:0 0 0 23%;opacity:.66}.metrics{grid-template-columns:1fr 1fr 1fr}.metrics div:first-child{grid-column:auto;border:0;padding:0}.metrics div:first-child dd{font-size:30px}}
+@media(max-width:540px){header{gap:10px;padding:16px 0}header small{display:none}.title{align-items:flex-start;flex-direction:column;gap:6px;padding:19px 0 16px}.hero{padding-block:22px}.hero:before{background-position:0,0,25% 36%;opacity:.45}.summary{gap:8px;font-size:13px}.summary span+span{padding-left:8px}.row{gap:8px}.switch button{padding:9px;font-size:13px}.details{gap:12px;margin:12px 0}.metrics{font-size:13px;gap:8px}.metrics dt{min-height:39px}.metrics dd,.metrics div:first-child dd{font-size:25px}#chart{height:160px;gap:4px}#chart li{font-size:11px}#chart time{white-space:normal;text-align:center}nav{gap:14px;flex-wrap:wrap}}
+</style>
+</head>
+<body data-view="login">
+<header><div class="brand"><span>CG</span> Verse</div><small>Raipur &nbsp; / &nbsp; Owner dashboard</small>
+<form id="logout" action="/logout" method="post"><button>Sign out</button></form></header>
+<form id="login" action="/login" method="post">
+<h1>Player analytics</h1>
+<p>Open your private dashboard shortcut or enter your owner key.</p>
+<label>Owner key<input type="password" name="key" required autocomplete="current-password" maxlength="64"></label>
+<button>Open dashboard</button>
+</form>
+<main>
+<div class="row title"><h1>Player analytics</h1><span class="status" id="status" role="status">Connecting…</span></div>
+<section class="hero"><h2><span class="dot"></span>Playing now</h2><strong id="live">—</strong>
+<div class="summary"><span>Online now <b id="online">—</b></span><span>Peak today <b id="peak">—</b></span></div></section>
+<div class="details">
+<section><div class="row"><h2>Players</h2><div class="switch"><button aria-pressed="true" id="today">Today</button><button aria-pressed="false" id="total">All time</button></div></div>
+<dl class="metrics"><div><dt>Pressed Play</dt><dd id="presses">—</dd></div><div><dt>Reached menu</dt><dd id="visitors">—</dd></div><div><dt>Entered game</dt><dd id="players">—</dd></div></dl>
+</section>
+<section id="history"><h2>Pressed Play</h2><p>Unique browsers per day · Last 7 days</p><ol id="chart"></ol></section>
+</div>
+<p class="note">Online now includes the menu. Each browser counts once per period. Entered game includes direct starts like train, plane and friend invites. Playing now excludes menus, hidden tabs and players idle for two minutes.</p>
+<footer><span>Raipur, India · IST</span><nav><a href="https://vercel.com/chandrakant0110s-projects/open-island/analytics">Website traffic ↗</a><a href="https://vercel.com/chandrakant0110s-projects/open-island/usage">Bandwidth ↗</a><a href="https://open-island-lac.vercel.app/" target="_blank" rel="noopener">Open game ↗</a></nav></footer>
+</main>
+<script>
+if (document.body.dataset.view === 'owner') {
+  const get = id => document.getElementById(id);
+  let data, total = false, busy = false;
+  const number = n => n.toLocaleString('en-IN');
+  function metrics() {
+    get('today').setAttribute('aria-pressed', !total);
+    get('total').setAttribute('aria-pressed', total);
+    if (!data) return;
+    const period = total ? data.total : data.days.at(-1);
+    for (const id of ['visitors','players','presses']) get(id).textContent = number(period[id]);
+  }
+  get('today').onclick = () => { total = false; metrics(); };
+  get('total').onclick = () => { total = true; metrics(); };
+  function render() {
+    const today = data.days.at(-1);
+    get('live').textContent = number(data.live);
+    get('online').textContent = number(data.online);
+    get('peak').textContent = number(today.peak);
+    metrics();
+    const max = Math.max(1, ...data.days.map(d => d.presses));
+    get('chart').replaceChildren(...data.days.map(d => {
+      const li = document.createElement('li');
+      const label = d === today ? 'Today' : new Date(d.day).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short'});
+      li.innerHTML = '<b>'+number(d.presses)+'</b><div class="track"><div class="bar" style="height:'+100*d.presses/max+'%"></div></div><time>'+label+'</time>';
+      return li;
+    }));
+  }
+  async function refresh() {
+    if (document.hidden || busy) return;
+    busy = true;
+    const status = get('status');
+    try {
+      const res = await fetch('/stats',{signal:AbortSignal.timeout(9000)});
+      if (res.status === 401) return location.replace('/dashboard');
+      if (!res.ok) throw Error();
+      data = await res.json();
+      render();
+      status.className = 'status fresh';
+      status.textContent = 'Updated '+new Date(data.now).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST';
+    } catch {
+      status.className = 'status stale';
+      status.textContent = 'Connection lost · Retrying…';
+      get('live').textContent = get('online').textContent = '—';
+    } finally { busy = false; }
+  }
+  document.addEventListener('visibilitychange',refresh);
+  setInterval(refresh,5000);
+  refresh();
+}
+</script>
+</body>
+</html>

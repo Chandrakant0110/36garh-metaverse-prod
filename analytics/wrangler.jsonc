@@ -1,0 +1,11 @@
+{
+  "name": "cg-verse-live",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "WORLDS", "class_name": "World" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["World"] }],
+  "ratelimits": [{ "name": "CONNECTIONS", "namespace_id": "48261", "simple": { "limit": 180, "period": 60 } }],
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }]
+}

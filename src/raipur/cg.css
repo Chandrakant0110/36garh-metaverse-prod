@@ -96,3 +96,13 @@ h2{font-family:var(--w);font-weight:800;letter-spacing:-.025em}#panel h2{font-si
 .touch #speed{left:calc(var(--sl) + 128px);bottom:auto;top:calc(var(--st) + 18px);transform:none}.touch #heat{left:calc(var(--sl) + 128px);top:calc(var(--st) + 74px)}.touch #toast{top:calc(var(--st) + 70px)}.touch #prompt{bottom:calc(var(--sb) + 18px)}
 #touch button{border-radius:12px;font-family:var(--t);font-weight:700;font-size:15px;padding:0;background:rgba(11,14,13,.44);border:1.5px solid rgba(244,241,234,.34);transition:transform .08s,background .08s}#touch button.dn{transform:scale(.93);background:rgba(255,184,31,.62);border-color:var(--sun)}#touch .rnd,#touch .tmap{border-radius:50%}#touch .tmap,#touch .tmap.dn{background:none;border:0}#touch .ped{font-size:18px;border-radius:18px}#touch .top button{border-radius:11px;border:0;background:rgba(11,14,13,.55)}
 @media(max-width:520px){.touch #speed{left:calc(var(--sl) + 128px);bottom:auto;top:calc(var(--st) + 64px)}.touch #prompt{bottom:calc(var(--sb) + 250px)}.touch #toast{left:14px;top:calc(var(--st) + 126px)}}
+
+/* City-wide count, separate from a private room's scoreboard. */
+.live-players{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:8px;background:rgba(9,15,13,.78);font:600 14px/1.2 var(--t);white-space:nowrap;font-variant-numeric:tabular-nums}
+.live-players::before{content:"";width:7px;height:7px;border-radius:50%;background:#65ebaa}
+.tools .live-players{margin-right:12px}
+.balance{position:absolute;right:32px;top:24px;display:flex;align-items:center;gap:15px}
+.balance #cash{position:static}
+.touch .balance{right:calc(var(--sr) + 14px);top:calc(var(--st) + 60px);gap:9px}
+.touch .live-players{font-size:12px;padding:5px 8px;gap:5px}
+@media(max-width:520px){.tools .live-players{position:fixed;left:16px;top:calc(max(3.6vh,calc(var(--st) + 10px)) + 52px);margin:0}.touch .balance{flex-direction:column-reverse;align-items:flex-end;gap:4px}.touch #scores{top:calc(var(--st) + 120px)}}
