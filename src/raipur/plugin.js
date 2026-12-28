@@ -15,6 +15,9 @@ const PATCH = {
     ['const { shown, ...sv } = this.save; localStorage.openIsland = JSON.stringify({ save: sv, opt: this.opt });', "const { shown, stars, cams, best, ...sv } = this.save; let o = {}; try { o = JSON.parse(localStorage.openIsland || '{}').save || {}; } catch {} localStorage.openIsland = JSON.stringify({ save: { ...o, ...sv, raipur: { stars, cams, best } }, opt: this.opt });"],
     ['this.nav.pts.filter(p => Math.hypot(p[2]+300, p[3]-900) < 60 && !p[0].conn).sort((a, b) => Math.hypot(a[2]+302, a[3]-925)-Math.hypot(b[2]+302, b[3]-925))[0]', 'this.nav.start()'],
     ['this.player.put(st.x+2.5, st.y+.2, st.z, sa)', 'this.player.put(st.x+st.tz*2.4, st.y+.3, st.z-st.tx*2.4, sa)'], ['open-island-', 'cg-verse-'],
+    // After a slow boot the first animation timestamp can predate loop(). Never run physics backwards.
+    ['requestAnimationFrame(f); const raw =', 'requestAnimationFrame(f); if (t <= last) return; const raw ='],
+    ["document.getElementById('hud').hidden = false;", "if (TOUCH && !IOS && !this.started) this.ui.waitForPlay(); else document.getElementById('hud').hidden = false;"],
     // fists, kicks and guns
     ['this.people.update(dt); this.W.props.sync(', 'this.fight.update(dt); this.people.update(dt); this.W.props.sync('], ['cam.updateMatrixWorld(); this.net.update(dt);', 'cam.updateMatrixWorld(); this.fight.mates(dt, 0); this.net.update(dt); this.fight.mates(dt, 1);'],
     // the railway

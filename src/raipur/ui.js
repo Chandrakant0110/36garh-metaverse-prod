@@ -32,7 +32,30 @@ export class UI { constructor(g) { this.g = g; this.mini = $('#mini'); this.gaug
     const S = [['Graphics', TOUCH ? [['low', 'Smooth'], ['medium', 'Balanced'], ['high', 'Best looking']] : [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], () => o.q, v => g.quality(v)], ['Time', [['sunset', 'Golden hour'], ['day', 'Day'], ['night', 'Night'], ['rain', 'Rain']], () => g.moodK, v => g.setMood(v)], ['Traffic', [[12, 'Light'], [TOUCH ? 24 : 42, 'Normal'], [TOUCH ? 36 : 64, 'Busy']], () => o.traffic, v => { o.traffic = +v; g.traffic.max = +v; }], ['Police', yn, () => +o.police, v => { o.police = +v; if (!+v) g.police.clear(); }], ['Steering help', [[1, 'Full'], [.35, 'Low'], [0, 'Off']], () => +o.assist, v => { o.assist = +v; }], ['Motion blur', yn, () => +o.blur, v => { o.blur = +v; }], ['Vibration', yn, () => +o.haptic, v => { o.haptic = haptic.on = +v; haptic.buzz(30); }], ['Spoken voices', yn, () => +o.voice, v => { o.voice = +v; }]];
     $('#set').innerHTML = `<div class="row"><span>Sound</span><input type="range" min="0" max="1" step="0.05" value="${o.vol}" id="vol" aria-label="Sound volume"></div>`+S.map(s => this.seg(s)).join(''); this.goText(); $('#set').onclick = e => { const b = e.target.closest('button'); if (!b) return; haptic.tick(); const s = S.find(q => q[0] === b.dataset.k); s[3](b.dataset.v); g.persist(); b.parentNode.querySelectorAll('button').forEach(q => q.classList.toggle('on', q === b)); }; $('#vol').oninput = e => { o.vol = g.audio.vol = +e.target.value; g.persist(); };
     const c = g.player.car || g.start, w = who(g.save.who); $('#ride').innerHTML = `<b>${w.name}</b>${g.wing && !g.started ? '<span>Plane</span>' : c ? `<span>${SPEC[c.name].name}</span><span>${SPEC[c.name].top} km/h</span>` : ''}`; $('#purse').textContent = '₹'+Math.round(g.save.money).toLocaleString('en-IN'); $('[data-go=cast] img').src = `cast/${w.k}.webp`; if (c && !g.wing && [...NAMES, 'moto', 'cycle', 'tirri', 'tempo', 'tractor', 'jcb'].includes(c.name)) $('[data-go=garage] img').src = `thumb/${c.name}.webp`; $('[data-go=photo]').hidden = !g.started; if (!TOUCH) $('#go').focus({ preventScroll: true }); }
-  full() { const d = document, e = d.documentElement; if (d.fullscreenElement) d.exitFullscreen?.(); else (e.requestFullscreen || e.webkitRequestFullscreen)?.call(e, { navigationUI: 'hide' })?.then?.(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch?.(() => {}); }
+  full() { const d = document, e = d.documentElement; if (d.fullscreenElement) d.exitFullscreen?.(); else (e.requestFullscreen || e.webkitRequestFullscreen)?.call(e, { navigationUI: 'hide' })?.then?.(() => window.screen.orientation?.lock?.('landscape')).catch?.(() => {}); }
+  waitForPlay() {
+    // ready advances only after a complete render. g.frame also advances on failed ticks.
+    const g = this.g, first = window.ready || 0, start = performance.now();
+    let error;
+    const record = e => { error ||= `${e.error?.name || 'JS'} ${e.lineno}:${e.colno}`; };
+    window.addEventListener('error', record);
+    const check = setInterval(() => {
+      const lost = g.G.renderer.getContext().isContextLost();
+      const drawn = window.ready > first && !lost;
+      if (g.state === 'play' && !drawn && performance.now() - start < 8000) return;
+      clearInterval(check);
+      window.removeEventListener('error', record);
+      if (drawn || g.state !== 'play') { $('#hud').hidden = false; return; }
+      this.pause();
+      const box = document.createElement('dialog');
+      box.id = 'playError';
+      box.innerHTML = '<h2>Could not start the game</h2><p></p><button class="main">Reload game</button>';
+      box.querySelector('p').textContent = lost ? 'Graphics connection lost' : error || 'No game frame received';
+      box.querySelector('button').onclick = () => location.reload();
+      document.body.append(box);
+      box.showModal();
+    }, 100);
+  }
   esc() { const g = this.g; if (g.talk?.on) return g.talk.end(); if (!$('#cast').hidden) return this.toggleCast(); if (!$('#garage').hidden) return this.toggleGarage(); if (!$('#map').hidden) return this.toggleMap(); if (g.photo) return g.setPhoto(false); if (g.state === 'play') this.pause(); else if (!$('#menu').hidden) { if (this.sec) this.nav(this.sec); else if (g.started && performance.now()-this.pt > 300) g.play(); } }
   pause() { const g = this.g; if (g.state !== 'play') return; g.talk?.end(); g.state = 'pause'; this.pt = performance.now(); g.audio.mute(true); this.free(); g.touch?.reset(); this.menu(true); } free() { this.sup = 1; document.exitPointerLock?.(); if (!document.pointerLockElement) this.sup = 0; }
   open(el) { this.free(); this.g.touch?.reset(); el.hidden = false; this.g.state = 'ui'; document.body.classList.add('over'); } shut(el) { const g = this.g; el.hidden = true; document.body.classList.remove('over'); g.input.hit = {}; if (this.back) { const b = this.back; this.back = null; if (b === 'menu' || b === 'pause') { g.state = b; this.menu(true); return; } } g.state = 'play'; }
