@@ -22,6 +22,7 @@ async function open() {
   const ws = new WebSocket(base.replace('http:', 'ws:') + '/live', {headers:{Origin:origin}});
   ws.addEventListener('message', e => {
     if (e.data === 'ack') ws.confirmed = true;
+    else if (e.data.startsWith('ack:')) (ws.acks ||= new Set()).add(e.data);
     else { assert.match(e.data, /^\d+$/); ws.count = +e.data; }
   });
   await once(ws, 'open', { signal: AbortSignal.timeout(5000) });
@@ -55,3 +56,50 @@ try {
   assert.equal(after.total.presses, before.total.presses+1);
   assert.ok(after.days.at(-1).peak >= 2);
 } finally { a.close(); b.close(); duplicate.close(); }
+
+const baseline = await stats();
+const pressed = await open(), crashed = await open(), invite = await open(), retry = await open();
+const model = 'motorola edge 60 pro';
+const report = (ws, id, launch, issue) => ws.send(JSON.stringify({
+  id, active:launch === 'started' || launch === 'other', play:launch === 'pressed' || launch === 'started', launch, issue
+}));
+try {
+  const player = crypto.randomUUID(), failed = crypto.randomUUID();
+  report(pressed, player, 'pressed');
+  report(crashed, failed, 'pressed');
+  await wait(250);
+  const pending = await stats();
+  assert.equal(pending.live, 0);
+  assert.equal(pending.total.players, baseline.total.players);
+  assert.equal(pending.total.attempts, baseline.total.attempts + 2);
+  assert.equal(pending.total.starts, baseline.total.starts);
+  report(pressed, player, 'started');
+  report(retry, player, 'started');
+  report(invite, crypto.randomUUID(), 'other');
+  for (let i=0; i<2; i++) report(crashed, failed, undefined, { kind:'start-js', model });
+  await wait(350);
+  const current = await stats();
+  assert.equal(current.live, 2);
+  assert.ok(crashed.acks.has('ack:issue') && pressed.acks.has('ack:started'));
+  for (const [row, old] of [[current.total, baseline.total],[current.days.at(-1), baseline.days.at(-1)]]) {
+    assert.equal(row.presses, old.presses + 2);
+    assert.equal(row.attempts, old.attempts + 2);
+    assert.equal(row.starts, old.starts + 1);
+    assert.equal(row.entered, old.entered + 2);
+    assert.equal(row.affected, old.affected + 1);
+    const reports = r => r.problems.find(p => p.model === model && p.kind === 'start-js')?.reports || 0;
+    assert.equal(reports(row), reports(old)+1);
+  }
+  assert.ok(!JSON.stringify(current).includes(failed));
+  const loading = await open();
+  const lost = once(loading, 'close', {signal:AbortSignal.timeout(3000)});
+  report(loading, crypto.randomUUID(), undefined, {kind:'load-gpu', model:'Android (unknown model)'});
+  assert.equal((await lost)[0].code, 1000);
+  const boot = await stats();
+  assert.equal(boot.total.visitors, current.total.visitors);
+  assert.equal(boot.total.presses, current.total.presses);
+  assert.equal(boot.total.affected, current.total.affected+1);
+  const closed = once(crashed, 'close', { signal: AbortSignal.timeout(3000) });
+  report(crashed, failed, undefined, {kind:'start-js',model:'<script>'});
+  assert.equal((await closed)[0].code, 1008);
+} finally { for (const ws of [pressed, crashed, invite, retry]) ws.close(); }

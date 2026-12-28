@@ -2,6 +2,8 @@ import { DurableObject } from 'cloudflare:workers';
 import dashboard from './dashboard.html';
 
 const GAME = 'https://open-island-lac.vercel.app';
+const launches = ['pressed', 'started', 'other'];
+const failures = ['load-init', 'load-gpu', 'start-js', 'start-stall', 'start-gpu', 'game-js', 'game-stall', 'game-gpu'];
 const day = ms => new Date(ms + 19800000).toISOString().slice(0, 10); // Raipur, UTC+05:30
 const headers = {
   'Cache-Control': 'private, no-store',
@@ -56,6 +58,10 @@ export class World extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS people(id TEXT PRIMARY KEY, seen TEXT, played TEXT, pressed TEXT)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS totals(day TEXT PRIMARY KEY, visitors INTEGER, players INTEGER, presses INTEGER, peak INTEGER)');
+    // Keep legacy entry estimates separate from starts verified by a rendered frame.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS milestones(id TEXT, metric TEXT, day TEXT, PRIMARY KEY(id, metric))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS counts(day TEXT, metric TEXT, n INTEGER, PRIMARY KEY(day, metric))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS problems(day TEXT, model TEXT, kind TEXT, reports INTEGER, last INTEGER, PRIMARY KEY(day, model, kind))');
   }
 
   fetch() {
@@ -69,7 +75,7 @@ export class World extends DurableObject {
   // One row per browser. Only the last day of each action is needed to deduplicate.
   record(id, today, active, play) {
     const old = this.sql.exec('SELECT * FROM people WHERE id=?', id).toArray()[0] || {};
-    const played = active || play ? today : old.played || null;
+    const played = active ? today : old.played || null;
     const pressed = play ? today : old.pressed || null;
     if (old.seen === today && played === old.played && pressed === old.pressed) return;
     this.sql.exec('INSERT OR REPLACE INTO people VALUES (?,?,?,?)', id, today, played, pressed);
@@ -82,24 +88,53 @@ export class World extends DurableObject {
     add('all', !old.seen, !!played && !old.played, play && !old.pressed);
   }
 
+  measure(id, today, metric) {
+    const prev = this.sql.exec('SELECT day FROM milestones WHERE id=? AND metric=?', id, metric).toArray()[0];
+    if (prev?.day === today) return false;
+    this.sql.exec('INSERT OR REPLACE INTO milestones VALUES (?,?,?)', id, metric, today);
+    for (const date of prev ? [today] : [today, 'all']) {
+      this.sql.exec('INSERT INTO counts VALUES (?,?,1) ON CONFLICT(day,metric) DO UPDATE SET n=n+1', date, metric);
+    }
+    return true;
+  }
+
   webSocketMessage(ws, raw) {
     let message;
-    if (typeof raw === 'string' && raw.length <= 110) {
+    if (typeof raw === 'string' && raw.length <= 256) {
       try { message = JSON.parse(raw); } catch {}
     }
-    const { id, active, play } = message || {}, prev = ws.deserializeAttachment();
+    const { id, active, play, launch, issue } = message || {}, prev = ws.deserializeAttachment();
     if (typeof id !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id) ||
+        (launch !== undefined && (!launches.includes(launch) || play !== (launch !== 'other'))) ||
+        (issue !== undefined && (!failures.includes(issue?.kind) || typeof issue?.model !== 'string' ||
+          !/^[a-zA-Z0-9][a-zA-Z0-9 ._()+-]{0,63}$/.test(issue.model))) ||
         (prev.id && prev.id !== id) || typeof active !== 'boolean' || typeof play !== 'boolean') {
       return ws.close(1008, 'Invalid update');
     }
     const time = Date.now(), today = day(time);
-    if (prev.id && time - prev.time < 250 && active === prev.active && (!play || prev.pressed)) return;
+    if (issue) {
+      // First report per browser per day. The model is stored only in aggregate rows.
+      if (this.measure(id, today, 'affected')) {
+        for (const date of [today, 'all']) this.sql.exec(`INSERT INTO problems VALUES (?,?,?,1,?)
+          ON CONFLICT(day,model,kind) DO UPDATE SET reports=reports+1, last=excluded.last`, date, issue.model, issue.kind, time);
+      }
+      if (issue.kind.startsWith('load-')) return ws.close(1000);
+      ws.send('ack:issue');
+    }
+    if (!launch && !issue && prev.id && time - prev.time < 250 && active === prev.active && (!play || prev.pressed)) return;
     const sameDay = prev.day === today;
-    const played = active || play || (sameDay && prev.played);
+    const entered = active || launch === 'started' || launch === 'other';
+    const played = entered || (sameDay && prev.played);
     const pressed = play || (sameDay && prev.pressed);
-    if (!sameDay || played !== prev.played || pressed !== prev.pressed) this.record(id, today, active, play);
+    if (!sameDay || played !== prev.played || pressed !== prev.pressed) this.record(id, today, entered, play);
+    if (launch) {
+      if (play) this.measure(id, today, 'attempts');
+      if (launch === 'started') this.measure(id, today, 'starts');
+      if (launch !== 'pressed') this.measure(id, today, 'entered');
+      ws.send('ack:' + launch);
+    }
     ws.serializeAttachment({ id, active, time, day: today, played, pressed });
-    if (play) ws.send('ack');
+    if (play && !launch) ws.send('ack');
     if (this.count !== undefined) ws.send(String(this.count));
     if (!sameDay || active !== prev.active || this.count === undefined) this.schedule(1000);
   }
@@ -147,7 +182,15 @@ export class World extends DurableObject {
     const { live, online } = this.snapshot(), now = Date.now();
     const dates = Array.from({length: 7}, (_, i) => day(now - (6-i)*86400000));
     const rows = this.sql.exec("SELECT * FROM totals WHERE day>=? OR day='all'", dates[0]).toArray();
-    const get = date => rows.find(row => row.day === date) || {day:date, visitors:0, players:0, presses:0, peak:0};
+    const counts = this.sql.exec("SELECT * FROM counts WHERE day>=? OR day='all'", dates[0]).toArray();
+    const get = date => {
+      const row = rows.find(row => row.day === date) || {day:date, visitors:0, players:0, presses:0, peak:0};
+      const data = { ...row, attempts:0, starts:0, entered:0, affected:0, problems:[] };
+      for (const item of counts) if (item.day === date) data[item.metric] = item.n;
+      if (data.affected) data.problems = this.sql.exec(`SELECT model,kind,reports,last FROM problems
+        WHERE day=? ORDER BY reports DESC, last DESC LIMIT 12`, date).toArray();
+      return data;
+    };
     return { live, online, days: dates.map(get), total: get('all'), now };
   }
 }

@@ -10,7 +10,7 @@
 :root{color-scheme:dark;--bg:#101114;--panel:#191b20;--line:#30333b;--text:#f5f5f7;--dim:#acb0bd;--gold:#ffc348;--mint:#66e1ba;--slate:#6e7791;--pad:clamp(18px,2.25vw,30px)}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-[data-view=login] main,[data-view=login] #logout,[data-view=owner] #login,[hidden]{display:none}
+[data-view=login] main,[data-view=login] #logout,[data-view=owner] #login,[hidden]{display:none!important}
 .wrap{width:min(1180px,92%);margin:auto}
 h1,h2,p,dl,dd{margin:0}
 h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.045em;line-height:1.18}
@@ -78,7 +78,7 @@ section,#login{background:var(--panel);border:1px solid var(--line);border-radiu
 #breakdown{display:flex;flex-direction:column}
 #periodDate{color:var(--dim);font-size:13px;margin-top:12px}
 .split{display:flex;align-items:center;gap:clamp(18px,2.2vw,30px);margin:auto 0;padding:26px 0}
-#ring{background:conic-gradient(var(--gold) var(--play,0%),var(--mint) 0 var(--entered,0%),var(--slate) 0);width:39%;max-width:156px;aspect-ratio:1;flex:none;border-radius:50%;padding:12px}
+#ring{background:conic-gradient(var(--mint) var(--started,0%),var(--slate) 0);width:39%;max-width:156px;aspect-ratio:1;flex:none;border-radius:50%;padding:12px}
 #ring.empty{background:#30333b}
 #ring div{background:var(--panel);border-radius:50%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--dim);font-size:13px}
 #rate{font-size:clamp(24px,2.55vw,34px);font-weight:660;letter-spacing:-.05em;color:var(--text);line-height:1.25}
@@ -92,6 +92,31 @@ section,#login{background:var(--panel);border:1px solid var(--line);border-radiu
 .totals div+div{border-left:1px solid var(--line);padding-left:24px}
 .totals dt{color:var(--dim);font-size:14px}
 .totals dd{font-size:28px;font-weight:640;letter-spacing:-.04em;line-height:1.2;margin-top:5px}
+#issues{margin-bottom:18px}
+#issues .row{flex-wrap:wrap;gap:12px}
+#impact{background:#262930;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600;color:var(--mint)}
+#impact.warn{background:#ff948716;color:#ffab9c}
+#issueDate,#coverage{font-size:13px;color:var(--dim);margin-top:6px}
+#clear{display:flex;gap:10px;align-items:center;color:#d6d8e0;margin-top:20px;padding:18px 0 0;border-top:1px solid var(--line)}
+#clear svg{color:var(--mint)}
+#devices{width:100%;border-collapse:collapse;margin-top:18px;text-align:left;font-size:14px}
+#devices th{font-size:13px;color:var(--dim);font-weight:500}
+#devices :is(td,th){border-bottom:1px solid var(--line);padding:13px 10px 13px 0}
+#devices td:first-child{font-weight:600;overflow-wrap:anywhere}
+#devices :is(th,td):nth-child(n+4){text-align:right;padding-right:0}
+#devices td:last-child{color:var(--dim)}
+#devices td:nth-child(3){color:#ffb7aa}
+@media(max-width:680px){
+  #devices,#devices tbody{display:block}
+  #devices thead{display:none}
+  #devices tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:12px 0;border-top:1px solid var(--line);gap:5px 12px}
+  #devices td{padding:0!important;border:0!important;font-size:13px}
+  #devices td:first-child{font-size:15px}
+  #devices td:nth-child(4){grid-area:1/2;color:var(--text);font-weight:600}
+  #devices td:nth-child(4):after{content:attr(data-unit)}
+  #devices td:nth-child(3){grid-area:3/1}
+  #devices td:last-child{grid-area:2/2;font-size:12px}
+}
 footer,details p{color:var(--dim);font-size:14px}
 footer.row{padding:5px 2px 30px;align-items:flex-start}
 summary{width:fit-content;padding:6px 0}
@@ -230,30 +255,42 @@ input{display:block;width:100%;margin:8px 0 16px;border-color:#50535e;padding:12
       <div class="switch" id="series" role="group" aria-label="Chart metric">
         <button data-key="presses" aria-pressed="true">Pressed Play</button>
         <button data-key="visitors" aria-pressed="false">Reached menu</button>
-        <button data-key="players" aria-pressed="false">Entered game</button>
+        <button data-key="starts" aria-pressed="false">Started</button>
+        <button data-key="affected" aria-pressed="false">Issues</button>
         <button data-key="peak" aria-pressed="false">Peak live</button>
       </div>
       <div id="chart" role="group" aria-label="Daily counts"></div>
-      <p class="hint">Select a day to see its game entry breakdown.</p>
+      <p class="hint">Select a day to see starts and device reports.</p>
     </section>
     <section id="breakdown">
-      <div class="row"><h2>Game entry</h2><div class="switch" role="group" aria-label="Game entry period"><button id="today" aria-pressed="true">Today</button><button id="all" aria-pressed="false">All time</button></div></div>
+      <div class="row"><h2>Play to start</h2><div class="switch" role="group" aria-label="Game entry period"><button id="today" aria-pressed="true">Today</button><button id="all" aria-pressed="false">All time</button></div></div>
       <p id="periodDate">Unique browsers</p>
       <div class="split">
-        <div id="ring" class="empty"><div><strong id="rate">—</strong>entered</div></div>
+        <div id="ring" class="empty"><div><strong id="rate">—</strong>started</div></div>
         <dl class="legend">
           <div class="row"><dt>Pressed Play</dt><dd id="presses">—</dd></div>
-          <div class="row"><dt>Other starts</dt><dd id="other">—</dd></div>
-          <div class="row"><dt>Menu only</dt><dd id="menu">—</dd></div>
+          <div class="row"><dt>Game started</dt><dd id="starts">—</dd></div>
+          <div class="row"><dt>Unconfirmed</dt><dd id="unconfirmed">—</dd></div>
         </dl>
       </div>
-      <dl class="totals"><div><dt>Reached menu</dt><dd id="visitors">—</dd></div><div><dt>Entered game</dt><dd id="players">—</dd></div></dl>
+      <dl class="totals"><div><dt>Reached menu</dt><dd id="visitors">—</dd></div><div><dt>Starts via all routes</dt><dd id="entered">—</dd></div></dl>
+      <p id="coverage"></p>
     </section>
   </div>
+  <section id="issues">
+    <div class="row"><div><h2>Crashes &amp; freezes</h2><p id="issueDate"></p></div><span id="impact">—</span></div>
+    <p id="clear" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>No game failures reported for this period.</p>
+    <table id="devices" hidden aria-label="Reported game failures by device">
+      <thead><tr><th>Device model</th><th>When</th><th>Issue</th><th>Reports</th><th>Last report · IST</th></tr></thead>
+      <tbody id="reports"></tbody>
+    </table>
+    <p class="hint">Top 12 device and issue combinations. Each browser reports its first failure per day. Some browsers share only a device family. An abrupt app exit may leave no report.</p>
+  </section>
   <footer class="row">
     <details><summary>How counts work</summary>
       <p>Playing now counts visible games with input in the last two minutes. Paused games and photo mode are excluded. Online also includes the menu. Peak is the highest simultaneous player count.</p>
-      <p>Each browser counts once per period. Other starts include players who entered through invites, festivals or other shortcuts without pressing Play. The ring shows the share of menu visitors who entered the game.</p>
+      <p>Each browser counts once per period. Game started requires the first rendered gameplay frame after Play. Starts via all routes also includes invites and shortcuts. Unconfirmed includes early exits, connection losses and games still starting.</p>
+      <p>The rate uses Play presses with frame tracking enabled. Older visits have no frame or failure data. Graphics resets, a stalled game after an error, and freezes are reported separately from unconfirmed starts.</p>
       <p>Live counts refresh every five seconds. Days start at midnight in Raipur (IST).</p>
     </details>
     <nav><a href="https://vercel.com/chandrakant0110s-projects/open-island/analytics" target="_blank" rel="noopener">Website traffic <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://vercel.com/chandrakant0110s-projects/open-island/usage" target="_blank" rel="noopener">Bandwidth <svg aria-hidden="true"><use href="#arrow"/></svg></a></nav>
@@ -282,14 +319,33 @@ if (document.body.dataset.view === 'owner') {
     const period = selected === 'all' ? total : days.find(d => d.day === selected) || today;
     get('today').setAttribute('aria-pressed', period === today);
     get('all').setAttribute('aria-pressed', period === total);
-    const { players, visitors, presses } = period;
-    get('periodDate').textContent = 'Unique browsers · ' + (period === total ? 'Since tracking began' : date(period.day, 'numeric')+' IST');
-    const counts = { visitors, players, presses, other: players - presses, menu: visitors - players };
+    const { visitors, presses, attempts, starts, entered, affected, problems } = period;
+    const range = period === total ? 'All time' : date(period.day, 'numeric')+' IST';
+    get('periodDate').textContent = 'Unique browsers · ' + range;
+    const counts = { visitors, presses, starts, entered, unconfirmed: attempts - starts };
     for (const [key,value] of Object.entries(counts)) get(key).textContent = number(value);
-    get('rate').textContent = visitors ? +(100 * players / visitors).toFixed(1) + '%' : '—';
-    get('ring').classList.toggle('empty', !visitors);
-    get('ring').style.setProperty('--play', 100 * presses / (visitors || 1) + '%');
-    get('ring').style.setProperty('--entered', 100 * players / (visitors || 1) + '%');
+    get('rate').textContent = attempts ? +(100 * starts / attempts).toFixed(1) + '%' : '—';
+    get('ring').classList.toggle('empty', !attempts);
+    get('ring').style.setProperty('--started', 100 * starts / (attempts || 1) + '%');
+    get('coverage').textContent = attempts < presses
+      ? number(attempts)+' of '+number(presses)+' Play presses had frame tracking. Only those count toward the rate.'
+      : 'Starts require a rendered frame. Unconfirmed includes early exits.';
+    get('issueDate').textContent = range;
+    get('impact').textContent = number(affected) + (affected === 1 ? ' browser affected' : ' browsers affected');
+    get('impact').classList.toggle('warn', affected > 0);
+    get('clear').hidden = !!problems.length;
+    get('devices').hidden = !problems.length;
+    const reasons = { init:'Load failed', gpu:'Graphics reset', js:'Game error', stall:'No frames' };
+    const phases = { load:'Loading', start:'Starting game', game:'In game' };
+    get('reports').replaceChildren(...problems.map(({ model, kind, reports, last }) => {
+      const row = document.createElement('tr');
+      const [phase, reason] = kind.split('-');
+      const when = new Date(last).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      for (const value of [model, phases[phase], reasons[reason], number(reports), when])
+        row.insertCell().textContent = value;
+      row.cells[3].dataset.unit = reports === 1 ? ' report' : ' reports';
+      return row;
+    }));
 
     const chart = get('chart'), max = Math.max(1, ...days.map(d => d[metric]));
     const label = metrics.find(b => b.dataset.key === metric).textContent;

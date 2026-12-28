@@ -17,6 +17,11 @@ const PATCH = {
     ['this.player.put(st.x+2.5, st.y+.2, st.z, sa)', 'this.player.put(st.x+st.tz*2.4, st.y+.3, st.z-st.tx*2.4, sa)'], ['open-island-', 'cg-verse-'],
     // After a slow boot the first animation timestamp can predate loop(). Never run physics backwards.
     ['requestAnimationFrame(f); const raw =', 'requestAnimationFrame(f); if (t <= last) return; const raw ='],
+    // A Play click or an attempted tick doesn't prove the world rendered.
+    ['this.tick(dt); acc += raw;', "this.tick(dt); if (this.started && this.state === 'play' && !this.photo) this.playFrame = this.frame; acc += raw;"],
+    ["import { warm, warmPics, sharpen }", "import { loadFailure } from './raipur/live.js'; import { warm, warmPics, sharpen }"],
+    ['const g = new Game();', "let g; try { g = new Game(); } catch (error) { loadFailure('load-init'); throw error; }"],
+    ["console.error(e); g.ui.load('Could not start", "loadFailure('load-init'); console.error(e); g.ui.load('Could not start"],
     ["document.getElementById('hud').hidden = false;", "if (TOUCH && !IOS && !this.started) this.ui.waitForPlay(); else document.getElementById('hud').hidden = false;"],
     // fists, kicks and guns
     ['this.people.update(dt); this.W.props.sync(', 'this.fight.update(dt); this.people.update(dt); this.W.props.sync('], ['cam.updateMatrixWorld(); this.net.update(dt);', 'cam.updateMatrixWorld(); this.fight.mates(dt, 0); this.net.update(dt); this.fight.mates(dt, 1);'],
