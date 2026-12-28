@@ -8,11 +8,15 @@ const base = 'http://127.0.0.1:8798';
 const login = key => fetch(base + '/login', {method:'POST', body:new URLSearchParams({key}), redirect:'manual'});
 assert.equal((await fetch(base + '/stats')).status, 401);
 assert.equal((await fetch(base + '/live')).status, 403);
-assert.equal((await login('invalid')).status, 401);
+const rejected = await login('invalid');
+assert.equal(rejected.status, 401);
+assert.match(await rejected.text(), /data-view="login"[\s\S]*id="error" role="alert"/);
 const res = await login('a'.repeat(64));
 assert.equal(res.status, 303);
 const cookie = res.headers.get('set-cookie');
 assert.match(cookie, /Secure; HttpOnly/);
+const dashboard = await fetch(base + '/dashboard', {headers: {Cookie:cookie.split(';')[0]}});
+assert.match(await dashboard.text(), /data-view="owner"/);
 const stats = async () => (await fetch(base + '/stats', {headers: {Cookie:cookie.split(';')[0]}})).json();
 async function open() {
   const ws = new WebSocket(base.replace('http:', 'ws:') + '/live', {headers:{Origin:origin}});

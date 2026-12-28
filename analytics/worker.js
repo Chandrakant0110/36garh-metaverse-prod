@@ -21,6 +21,9 @@ export default {
     const { pathname } = new URL(request.url);
     const world = env.WORLDS.getByName('raipur');
     const deny = status => new Response(null, { status, headers });
+    const page = (html, status = 200) => new Response(html, {
+      status, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' }
+    });
     if (pathname === '/live') {
       if (request.headers.get('Origin') !== GAME) return deny(403);
       if (request.method !== 'GET' || request.headers.get('Upgrade') !== 'websocket') return deny(426);
@@ -34,7 +37,7 @@ export default {
     if (pathname === '/login' && request.method === 'POST') {
       if (!(Number(request.headers.get('Content-Length')) > 0 && Number(request.headers.get('Content-Length')) <= 128)) return deny(413);
       const key = new URLSearchParams(await request.text()).get('key');
-      if (!authorized(key, env.OWNER_KEY)) return new Response('Invalid dashboard key. Go back and try again.', {status: 401, headers});
+      if (!authorized(key, env.OWNER_KEY)) return page(dashboard.replace('id="error" hidden', 'id="error" role="alert"'), 401);
       return new Response(null, { status: 303, headers: { ...headers, Location: '/dashboard',
         'Set-Cookie': `__Host-verse=${key}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000` } });
     }
@@ -43,8 +46,7 @@ export default {
     const owner = authorized(key, env.OWNER_KEY);
     if (pathname === '/stats') return owner ? Response.json(await world.stats(), { headers }) : deny(401);
     if (pathname !== '/dashboard' && pathname !== '/') return deny(404);
-    return new Response(dashboard.replace('data-view="login"', owner ? 'data-view="owner"' : 'data-view="login"'),
-      { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
+    return page(owner ? dashboard.replace('data-view="login"', 'data-view="owner"') : dashboard);
   }
 };
 
